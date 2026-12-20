@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 import { seoPages } from './seo';
+import { kayitSunucu } from './src/kayit-sunucu';
 import { RU } from './src/locale-ru';
 
 // Four pages: the landing at /, the terminal at /app/, the signal record at /record/ and the game at /play/. In development the browser talks to
@@ -15,7 +16,13 @@ const headers = process.env.PULSE_BACKEND ? { origin: backend } : undefined;
 
 export default defineConfig({
   // Russian twins at /ru/ with the text in the HTML, canonical and hreflang (seo.ts)
-  plugins: [seoPages(RU, process.env.VITE_STANDALONE === '1')],
+  plugins: [
+    seoPages(RU, process.env.VITE_STANDALONE === '1'),
+    // the local program keeps copies of the user's data as files next to the project (src/kayit.ts)
+    // the local program: pages and scripts are never served from the browser's cache, so a new build shows at once (19.12)
+    { name: 'fettah-taze', configurePreviewServer: (server) => { server.middlewares.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-cache'); next(); }); } },
+    { name: 'fettah-kayit', configurePreviewServer: (server) => { server.middlewares.use(kayitSunucu(process.env.FETTAH_KAYIT ?? resolve(import.meta.dirname, '../../fettah-kayit'))); } },
+  ],
   build: {
     rollupOptions: {
       input: {

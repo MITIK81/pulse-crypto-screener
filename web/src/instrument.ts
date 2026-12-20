@@ -1,8 +1,10 @@
+import { positioning } from './api';
+import { binancePos } from './binance-satir';
 import { age, base, countdown, eatTime, pct, px, tone, usd } from './format';
 import { t } from './i18n';
 import type { Market } from './market';
 import { RULES } from './screener';
-import type { SymbolMetrics, Wall } from './types';
+import type { Positioning, SymbolMetrics, Wall } from './types';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -29,16 +31,22 @@ export class InstrumentPanel {
   private symbol = '';
 
   private readonly market: Market;
+  private readonly timeframe: () => string;
+  private positions: { symbol: string; data: Positioning } | null = null;
+  private venueHtml = '';
+  private soon = 0;
 
-  constructor(market: Market) {
+  constructor(market: Market, timeframe: () => string) {
     this.market = market;
+    this.timeframe = timeframe;
+    setInterval(() => this.renderVenue(), 2_000);
+    setInterval(() => void this.loadPositions(), 60_000);
     market.delta.on((changes) => {
       const mine = changes.find(([, next]) => next.symbol === this.symbol);
       if (mine) this.fill(mine[1]);
     });
     market.wallsUpdated.on(() => this.renderLadder());
     market.gapsUpdated.on(() => {
-      this.renderVenue();
       const row = market.rows.get(this.symbol);
       if (row) this.fill(row);
     });
@@ -54,26 +62,41 @@ export class InstrumentPanel {
     if (row) this.fill(row);
     this.renderLadder();
     this.renderVenue();
+    clearTimeout(this.soon);
+    this.soon = window.setTimeout(() => void this.loadPositions(), 1_500);
   }
 
-  /** How the same contract trades on Bybit; hidden for pairs Bybit does not list. */
+  /** Binance's own further figures (18.12, the user wanted no Bybit up here): mark price, long/short, buyers/sellers. */
   private renderVenue() {
     const el = $('venue');
-    const g = this.market.gaps.get(this.symbol);
-    el.hidden = !g;
-    if (!g) return;
-    const wide = g.spread8h !== null && Math.abs(g.spread8h) >= RULES.fundingGap;
-    const apr = Math.abs(g.spreadApr ?? 0).toFixed(1);
-    const hint =
-      (g.spread8h ?? 0) > 0
-        ? t('Binance funding minus Bybit funding, both per 8 hours. About {apr}% a year to whoever is short Binance and long Bybit.', { apr })
-        : t('Binance funding minus Bybit funding, both per 8 hours. About {apr}% a year to whoever is long Binance and short Bybit.', { apr });
-    const perHours = t('/{n}h', { n: g.fundingHours });
-    el.innerHTML = `
-      <div><dt>${t('Bybit price')}</dt><dd>${px(g.price)} <span class="${tone(g.gap, 0.03)}">${pct(g.gap, 3)}</span></dd></div>
-      <div><dt>${t('Bybit funding')}</dt><dd>${g.funding === null ? '–' : `${pct(g.funding, 4)} <span class="mute">${perHours}</span>`}</dd></div>
-      <div title="${hint}"><dt>${t('Funding gap 8h')}</dt><dd class="${wide ? 'hot' : ''}">${pct(g.spread8h, 4)}</dd></div>
-      <div><dt>${t('Bybit OI')}</dt><dd>${usd(g.oi)}${g.oiShare === null ? '' : ` <span class="mute">${Math.round(g.oiShare * 100)}%</span>`}</dd></div>`;
+    const row = this.market.rows.get(this.symbol);
+    el.hidden = !row;
+    if (!row) return;
+    const mark = this.market.marks.get(this.symbol);
+    const gap = mark ? (mark / row.price - 1) * 100 : null;
+    const p = this.positions?.symbol === this.symbol ? this.positions.data : null;
+    const ratio = (v: number | undefined) => {
+      if (!v) return '–';
+      const share = (v / (1 + v)) * 100;
+      return `${v.toFixed(2)} <span class="${share >= 52 ? 'up' : share <= 48 ? 'down' : 'mute'}">%${share.toFixed(0)}</span>`;
+    };
+    const html = `
+      <div title="Binance'in likidasyon ve K/Z hesabında kullandığı fiyat; yanındaki yüzde son fiyattan farkı"><dt>Binance mark fiyatı</dt><dd>${mark ? `${px(mark)} <span class="${tone(gap, 0.03)}">${pct(gap, 3)}</span>` : '–'}</dd></div>
+      <div title="Binance'te long hesapların short hesaplara oranı; yüzde, long olan hesapların payı"><dt>Binance long/short</dt><dd>${ratio(p?.longShortAccounts.at(-1)?.value)}</dd></div>
+      <div title="Binance'te en büyük hesapların long/short oranı, pozisyon büyüklüğüne göre; yüzde, long payı"><dt>Binance büyük hesaplar</dt><dd>${ratio(p?.longShortTop.at(-1)?.value)}</dd></div>
+      <div title="Binance'te piyasa emriyle alımın satıma oranı, son dönem; yüzde, alıcıların payı"><dt>Binance alıcı/satıcı</dt><dd>${ratio(p?.takerBuySell.at(-1)?.value)}</dd></div>`;
+    if (html !== this.venueHtml) el.innerHTML = this.venueHtml = html;
+  }
+
+  /** The same request as the chart's, so that its answer is shared and the exchange is asked once. */
+  private async loadPositions() {
+    const symbol = this.symbol;
+    if (!symbol || document.hidden) return;
+    try {
+      const data = await positioning(symbol, this.timeframe());
+      if (symbol === this.symbol) { this.positions = { symbol, data }; Object.assign(binancePos, { symbol, data }); }
+    } catch { /* the boxes keep what they have */ }
+    this.renderVenue();
   }
 
   /** Walls of the selected pair as a small book: asks on top, bids below, bars to scale. */

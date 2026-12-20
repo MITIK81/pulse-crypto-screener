@@ -11,12 +11,69 @@ import { Densities } from './densities';
 import { LiveFeed, isPhone, nothingStored, phoneMode, type PhoneMode } from './feed';
 import { ChartGrid } from './grid';
 import { Heatmap } from './heatmap';
+import { Wave3Scanner } from './wave3';
+import { MtfView } from './mtf-view';
+import { MtfAlarm } from './mtf-alarm';
+import { FirsatView } from './firsat';
+import { RiskView } from './risk-view';
+import { SetupAlarm } from './setup-alarm';
+import { TgfAlarm } from './tgf-alarm';
+import { mountTgf7Menu } from './tgf7-menu';
+import { Tgf7Alarm } from './tgf7-alarm';
+import { Tgf3Alarm } from './tgf3-alarm';
+import { FirsatSerit } from './firsat-serit';
+import { RrMenu } from './rr-menu';
+import { StMenu } from './st-menu';
+import { DarvasMenu } from './darvas-menu';
+import { HacimMenu } from './hacim-menu';
+import { EwrAlarm } from './ewr-alarm';
+import { ConfluenceAlarm } from './confluence-alarm';
+import { Smart4Alarm } from './smart4-alarm';
+import { PivotAlarm } from './pivot-alarm';
+import { PivotMenu } from './pivot-menu';
+import { Trend4Alarm } from './trend4-alarm';
+import { ParaAlarm } from './para-alarm';
+import { MacdAlarm } from './macd-alarm';
+import { CelMenu } from './celiski-menu';
+import { KayitMenu } from './kayit';
+import { KumeMenu } from './kume-menu';
+import { SqueezeAlarm } from './squeeze-alarm';
+import { SmcAlarm } from './smc-alarm';
+import { WallAlarm } from './wall-alarm';
+import { initStrictToggle } from './confirm';
+import { DivergenceAlarm } from './divalarm';
+import { FlowAlarm } from './flow-alarm';
+import { TrendBar } from './trend-bar';
+import { ScorecardView } from './scorecard-view';
+import { LiquidityBoard } from './liquidity';
+import { LiqMapView } from './liqmap';
+import { startDominance } from './dominance';
+import { BtcSignal } from './btc-signal';
+import { AnaSinyalView } from './anasinyal';
+import { RsiScanView } from './rsi-scan';
+import { TrendTaramaView } from './trend-tarama';
+import { UcluTaramaView } from './uclu-tarama';
+import { watchToasts } from './alarm-log';
+import { mountToastClear } from './toast-clear';
+import { mountBigChart } from './big-chart';
+import { LineAlarms } from './line-alarm';
+import { alarmStudies, mountAlarmOpen, switchOn, type AlarmOpen } from './alarm-open';
+import { mountChartBg } from './chart-bg';
+import { AlarmMerkeziView } from './alarm-merkezi';
+import { initSweepMeasure } from './liqsweep-measure';
+import { initPatterns } from './patterns-measure';
+import { initMacdDiv } from './macddiv-scan';
+import { initGannMeasure } from './gann-measure';
+import { initP121 } from './p121-scan';
+import { initOlcum } from './olcum';
+import { initQzMeasure, initQztMeasure, initQzLong } from './qz-measure';
 import { lang, localize, mountLangSwitch, setLang, t } from './i18n';
 import { ICONS, mountIcons } from './icons';
 import { InstrumentPanel } from './instrument';
 import { LiquidationsPanel } from './liquidations';
 import { Market } from './market';
 import { Masthead } from './masthead';
+import { mountTypeToSearch } from './yaz-ara';
 import { Palette, type Command } from './palette';
 import { Screener } from './screener';
 import { SetupJournal } from './setups';
@@ -30,10 +87,18 @@ import { save } from './storage';
 import { Tape } from './tape';
 import { currentView, initViews, momentLink, parseHash, parseMoment, rememberSymbol } from './views';
 import { hit } from './visit';
+import { apply as applyLook } from './appearance';
+import { showBismillah } from './bismillah';
+import { DailySummary } from './daily-summary';
+import type { SetupBoard } from './types';
+import { mountViewGroups } from './view-groups';
 
 localize();
 mountIcons();
 mountLangSwitch(document.getElementById('lang')!);
+
+applyLook();
+showBismillah();
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 // drawn by CSS: the shortcut is shown, but stays out of the button's spoken name
@@ -49,7 +114,7 @@ const linked = parseHash(location.hash).symbol;
 if (linked) save('selected', linked);
 
 const market = new Market();
-const instrument = new InstrumentPanel(market);
+const instrument = new InstrumentPanel(market, () => chart.timeframe);
 // set later: the screener (which owns the selection) is built after the panels it drives
 let selectSymbol: (symbol: string) => void = () => {};
 const alerts = new Alerts(market, (symbol) => selectSymbol(symbol));
@@ -59,7 +124,7 @@ const shared = parseMoment(location.hash, Object.keys(INTERVALS));
 if (shared.tf) chart.setTimeframe(shared.tf);
 if (shared.at !== null) chart.focusMoment(shared.at);
 new Masthead(market);
-new LiquidationsPanel(market);
+new LiquidationsPanel(market, () => screener.selected);
 const clip = new ClipFrame(market);
 
 // the screener owns the selection; every other view selects through it so they stay in step
@@ -67,6 +132,7 @@ let densities: Densities | null = null;
 let record: SignalRecord | null = null;
 let setups: SetupJournal | null = null;
 let heatmap: Heatmap | null = null;
+let mtf: MtfView | null = null;
 const screener = new Screener(market, (symbol) => {
   instrument.show(symbol);
   chart.show(symbol);
@@ -75,6 +141,7 @@ const screener = new Screener(market, (symbol) => {
   densities?.setSelected(symbol);
   record?.setSelected(symbol);
   heatmap?.setSelected(symbol);
+  mtf?.setSymbol(symbol);
   rememberSymbol(symbol);
 });
 selectSymbol = (symbol) => {
@@ -92,6 +159,8 @@ setups = new SetupJournal(market, (symbol, timeframe) => {
 record.setSelected(screener.selected);
 heatmap = new Heatmap(market, selectSymbol);
 heatmap.setSelected(screener.selected);
+mtf = new MtfView((s) => selectSymbol(s));
+mtf.setSymbol(screener.selected);
 const grid = new ChartGrid(
   market,
   () => ({ rows: screener.list(), label: screener.presetLabel }),
@@ -100,10 +169,170 @@ const grid = new ChartGrid(
     location.hash = `#screener:${symbol}`;
   },
 );
+// 30m and 2h are not on the chart's timeframe bar: the nearest one opens
+const CHART_TF: Record<string, string> = { '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h', '1d': '1d' };
+const wave3 = new Wave3Scanner(market, (symbol, tf) => {
+  chart.setTimeframe(CHART_TF[tf] ?? '1h');
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+// Windows notifications for every alarm: ask once on the first click (the browser needs a click),
+// after that the permission stays granted (a Chrome/Edge policy for localhost:5190 also grants it)
+document.addEventListener('pointerdown', () => {
+  if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission();
+}, { once: true });
+const firsat = new FirsatView(market, (symbol, tf) => {
+  chart.setTimeframe(CHART_TF[tf] ?? '1h');
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+const riskView = new RiskView(market, firsat, (symbol, tf) => {
+  chart.setTimeframe(CHART_TF[tf] ?? '1h');
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+new SetupAlarm(market);
+new DailySummary(market, async (): Promise<SetupBoard | null> => {
+  if (!STANDALONE) return null;
+  const m = await import('./lite/setup-board');
+  // build it if nobody has yet; the card fills the setups in whenever it is ready
+  return m.cachedBoard() ?? m.localSetupBoard().catch(() => null);
+});
+new TgfAlarm(market, () => screener.selected ?? '');
+new Tgf7Alarm(() => [...market.rows.values()].filter((r) => r.price > 0).sort((a, b) => b.vol24h - a.vol24h).map((r) => r.symbol));
+new Tgf3Alarm(() => [...market.rows.values()].filter((r) => r.price > 0).sort((a, b) => b.vol24h - a.vol24h).map((r) => r.symbol));
+mountTgf7Menu((symbol, tf) => openAlarm({ id: 'tgf7', symbol, tf, studies: ['tgf7'] }));
+new MacdAlarm(() => screener.selected ?? '');
+new HacimMenu(() => screener.selected ?? '', (tf) => chart.setTimeframe(CHART_TF[tf] ?? '1h'));
+new DarvasMenu(() => screener.selected ?? '', () => [...market.rows.values()].filter((r) => r.price > 0).sort((a, b) => b.vol24h - a.vol24h).map((r) => r.symbol), (tf) => { switchOn(['darvas']); chart.setTimeframe(CHART_TF[tf] ?? '1h'); });
+new StMenu(() => screener.selected ?? '', () => [...market.rows.values()].filter((r) => r.price > 0).sort((a, b) => b.vol24h - a.vol24h).map((r) => r.symbol), (tf) => { switchOn(['st']); chart.setTimeframe(CHART_TF[tf] ?? '1h'); });
+new RrMenu(() => screener.selected ?? '', () => [...market.rows.values()].filter((r) => r.price > 0).sort((a, b) => b.vol24h - a.vol24h).map((r) => r.symbol), (tf) => { switchOn(['rrs']); chart.setTimeframe(CHART_TF[tf] ?? '1h'); });
+new CelMenu(() => screener.selected ?? '');
+new PivotMenu(() => switchOn(['wpro']));
+new KumeMenu(() => screener.selected ?? '', () => [...market.rows.values()].filter((r) => r.price > 0).sort((a, b) => b.vol24h - a.vol24h).map((r) => r.symbol));
+if (STANDALONE) new KayitMenu();
+new EwrAlarm(market);
+new ConfluenceAlarm(market);
+new ParaAlarm(market, () => screener.selected ?? '');
+new DivergenceAlarm(market, (symbol, tf) => {
+  chart.setTimeframe(CHART_TF[tf] ?? '1h');
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+new MtfAlarm((symbol) => { selectSymbol(symbol); mtf?.setSymbol(symbol); location.hash = `#mtf:${symbol}`; });
+new Trend4Alarm(market);
+new PivotAlarm(() => screener.selected ?? '', (symbol, tf) => openAlarm({ id: 'pvh', symbol, tf, studies: ['wpro'] }));
+new Smart4Alarm(market, (symbol, tf) => {
+  chart.setTimeframe(CHART_TF[tf] ?? '1h');
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+new SqueezeAlarm(market, (symbol, tf) => {
+  chart.setTimeframe(CHART_TF[tf] ?? '1h');
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+new SmcAlarm(market, (symbol, tf) => {
+  chart.setTimeframe(CHART_TF[tf] ?? '1h');
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+new WallAlarm(market, (symbol) => {
+  chart.setTimeframe('5m');
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+initStrictToggle();
+new FlowAlarm(market);
+new TrendBar(() => screener.selected);
+startDominance(market);
+initSweepMeasure(market);
+initGannMeasure(market);
+initQzMeasure(market);
+initOlcum(market);
+initQztMeasure(market);
+initQzLong(market);
+initP121(market, (symbol, tf) => {
+  chart.setTimeframe(CHART_TF[tf] ?? tf);
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+initMacdDiv(market, (symbol, tf) => {
+  chart.setTimeframe(CHART_TF[tf] ?? tf);
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+initPatterns(market, (symbol, tf) => {
+  chart.setTimeframe(CHART_TF[tf] ?? '1h');
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+new BtcSignal(market, (symbol, tf) => { chart.setTimeframe(tf); selectSymbol(symbol); location.hash = `#screener:${symbol}`; });
+if (STANDALONE) void import('./lite/setup-board').then(({ boardRef }) => { boardRef.market = market; });
+if (STANDALONE) void import('./lite/signal-log').then(({ SignalLog }) => new SignalLog(market));
+const scorecard = new ScorecardView(market);
+const liquidity = new LiquidityBoard(market, (symbol, tf) => {
+  chart.setTimeframe(tf);
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+const anaSinyal = new AnaSinyalView(market, (symbol, tf) => {
+  chart.setTimeframe(tf);
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+const rsiScan = new RsiScanView(market, (symbol, tf) => {
+  chart.setTimeframe(CHART_TF[tf] ?? tf);
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+const trendTarama = new TrendTaramaView(market, (symbol, tf) => {
+  switchOn(['tgf']);
+  chart.setTimeframe(tf);
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+watchToasts(document.getElementById('toasts')!);
+new FirsatSerit(market, (symbol, tf) => {
+  chart.setTimeframe(CHART_TF[tf] ?? '1h');
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+mountToastClear(document.getElementById('toasts')!);
+// from a card or from Alarm Merkezi: the coin, the timeframe of the alarm, and its indicator switched on
+const openAlarm = ({ id, symbol, tf, studies }: AlarmOpen) => {
+  if (!market.rows.has(symbol)) return;
+  switchOn(studies);
+  if (tf) chart.setTimeframe(CHART_TF[tf] ?? '1h');
+  selectSymbol(symbol);
+  if (id === 'uclu' || id === 'mtf') { mtf?.setSymbol(symbol); location.hash = `#mtf:${symbol}`; return; }
+  location.hash = `#screener:${symbol}`;
+};
+mountAlarmOpen(document.getElementById('toasts')!, openAlarm);
+const alarmMerkezi = new AlarmMerkeziView((e) => openAlarm({ id: e.id, symbol: e.symbol, tf: e.tf, studies: alarmStudies(e.id, `${e.text} ${e.detail}`) }));
+const ucluTarama = new UcluTaramaView(market, (symbol) => { switchOn(['tgf']); selectSymbol(symbol); mtf?.setSymbol(symbol); location.hash = `#mtf:${symbol}`; });
+const liqmap = new LiqMapView(market, (symbol, tf) => {
+  chart.setTimeframe(tf);
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+});
+mountViewGroups(document.querySelector<HTMLElement>('nav.views')!);
 initViews(
   (view) => {
+    wave3.setActive(view === 'wave3');
+    firsat.setActive(view === 'firsat');
+    riskView.setActive(view === 'risk');
+    liquidity.setActive(view === 'liquidity');
+    liqmap.setActive(view === 'liqmap');
+    anaSinyal.setActive(view === 'anasinyal');
+    rsiScan.setActive(view === 'rsitara');
+    trendTarama.setActive(view === 'trendtara');
+    ucluTarama.setActive(view === 'uclutara');
+    alarmMerkezi.setActive(view === 'alarmlar');
+    scorecard.setActive(view === 'scorecard');
     densities?.setActive(view === 'densities');
     grid.setActive(view === 'grid');
+    mtf?.setActive(view === 'mtf');
     record?.setActive(view === 'signals');
     setups?.setActive(view === 'setups');
     heatmap?.setActive(view === 'heatmap');
@@ -139,19 +368,38 @@ const feed = new LiveFeed(
   setPhoneMode,
 );
 
-// chart only: the list and the dock step aside
+// chart only (18.12, user's request): every menu and panel goes, the chart fills the screen; alarm cards still come up
 const focusButton = document.getElementById('focus-btn')!;
 function setFocus(on: boolean) {
   if (on) document.body.dataset.focus = '';
   else delete document.body.dataset.focus;
   focusButton.setAttribute('aria-pressed', String(on));
   focusButton.querySelector('.i')!.innerHTML = on ? ICONS.collapse : ICONS.expand;
+  // the whole screen too, where the browser allows it; leaving that (Esc) also brings the menus back
+  if (on) void document.documentElement.requestFullscreen?.().catch(() => undefined);
+  else if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
 }
+const soloExit = document.createElement('button');
+soloExit.type = 'button';
+soloExit.className = 'solo-exit';
+soloExit.textContent = '✕ Menüleri geri getir';
+soloExit.title = 'Menüleri geri getir (Esc)';
+soloExit.addEventListener('click', () => setFocus(false));
+document.querySelector('.chart-area')!.append(soloExit);
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && 'focus' in document.body.dataset) setFocus(false);
+});
+// an alarm card may open another page: the menus are needed there
+window.addEventListener('hashchange', () => {
+  if ('focus' in document.body.dataset && currentView() !== 'screener') setFocus(false);
+});
 const toggleFocus = () => {
   if (currentView() !== 'screener') location.hash = `#screener:${screener.selected}`;
   setFocus(!('focus' in document.body.dataset));
 };
 focusButton.addEventListener('click', toggleFocus);
+mountBigChart();
+mountChartBg();
 
 // the vertical frame for recording a short video of one pair; Esc or V again brings the terminal back
 const toggleClip = () => (location.hash = `#${currentView() === 'clip' ? 'screener' : 'clip'}:${screener.selected}`);
@@ -188,7 +436,7 @@ async function shareMoment() {
   const file = blob && shot ? new File([blob], shot.name, { type: 'image/png' }) : null;
   try {
     if (file && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], text: `${base(screener.selected)} ${chart.timeframe} · Pulse`, url: link });
+      await navigator.share({ files: [file], text: `${base(screener.selected)} ${chart.timeframe} · FETTAH`, url: link });
       return;
     }
   } catch {
@@ -206,6 +454,11 @@ async function shareMoment() {
 }
 document.getElementById('share-btn')!.addEventListener('click', () => void shareMoment());
 chart.onPick = (symbol) => selectSymbol(symbol);
+chart.useLineAlarms(new LineAlarms(market, (symbol, tf) => {
+  chart.setTimeframe(tf);
+  selectSymbol(symbol);
+  location.hash = `#screener:${symbol}`;
+}));
 
 const keys = document.getElementById('keys') as HTMLDialogElement;
 if (/Mac|iPhone|iPad/.test(navigator.platform)) keys.querySelectorAll('.keys-mod').forEach((key) => (key.textContent = '⌘'));
@@ -217,14 +470,16 @@ keys.addEventListener('click', (e) => e.target === keys && keys.close());
 document.getElementById('keys-btn')!.addEventListener('click', showKeys);
 
 const go = (view: string) => () => (location.hash = `#${view}:${screener.selected}`);
+// eslint-disable-next-line prefer-const
 const palette = new Palette(market, selectSymbol, (): Command[] => [
   { label: t('Terminal'), icon: 'view', run: go('screener') },
   { label: t('Grid'), icon: 'view', run: go('grid') },
   { label: t('Heatmap'), icon: 'view', run: go('heatmap') },
   { label: t('Densities'), icon: 'view', run: go('densities') },
-  ...(STANDALONE ? [] : [{ label: t('Signals'), icon: 'view', run: go('signals') } satisfies Command, { label: t('Setups'), icon: 'view', run: go('setups') } satisfies Command]),
-  { label: t('Chart only'), icon: 'expand', hint: 'F', run: toggleFocus },
-  { label: t('Vertical frame for recording a video'), icon: 'camera', hint: 'V', run: toggleClip },
+  { label: t('Signals'), icon: 'view', run: go('signals') } satisfies Command,
+  { label: t('Setups'), icon: 'view', run: go('setups') } satisfies Command,
+  { label: t('Chart only'), icon: 'expand', hint: 'Alt F', run: toggleFocus },
+  { label: t('Vertical frame for recording a video'), icon: 'camera', hint: 'Alt V', run: toggleClip },
   {
     label: t('In the frame: record it to a video file'),
     icon: 'camera',
@@ -235,8 +490,8 @@ const palette = new Palette(market, selectSymbol, (): Command[] => [
       setTimeout(() => clip.toggleRecording(), 300);
     },
   },
-  { label: t('Show or hide the pair list'), icon: 'sidebar', hint: 'L', run: () => layout.toggleList() },
-  { label: t('Show or hide the feeds under the chart'), icon: 'dock', hint: 'B', run: () => layout.toggleDock() },
+  { label: t('Show or hide the pair list'), icon: 'sidebar', hint: 'Alt L', run: () => layout.toggleList() },
+  { label: t('Show or hide the feeds under the chart'), icon: 'dock', hint: 'Alt B', run: () => layout.toggleDock() },
   { label: t('All columns in the list'), icon: 'columns', run: () => screener.setWide(!screener.wide) },
   ...Object.keys(INTERVALS).map((tf, i): Command => ({
     label: t('Timeframe {tf}', { tf }),
@@ -244,7 +499,7 @@ const palette = new Palette(market, selectSymbol, (): Command[] => [
     hint: String(i + 1),
     run: () => chart.setTimeframe(tf),
   })),
-  { label: t('Save the chart as a picture'), icon: 'camera', hint: 'S', run: saveSnapshot },
+  { label: t('Save the chart as a picture'), icon: 'camera', hint: 'Alt S', run: saveSnapshot },
   { label: t('Keyboard shortcuts'), icon: 'keyboard', hint: '?', run: showKeys },
   { label: t('Settings'), icon: 'gear', hint: ',', run: () => settings.open() },
   {
@@ -252,7 +507,7 @@ const palette = new Palette(market, selectSymbol, (): Command[] => [
     icon: 'link',
     run: () => void navigator.clipboard?.writeText(shareLink()),
   },
-  { label: lang === 'ru' ? 'Switch to English' : 'Переключить на русский', icon: 'translate', run: () => setLang(lang === 'ru' ? 'en' : 'ru') },
+  { label: lang === 'tr' ? 'Switch to English' : 'Türkçeye geç', icon: 'translate', run: () => setLang(lang === 'tr' ? 'en' : 'tr') },
 ]);
 document.getElementById('cmd-btn')!.addEventListener('click', () => palette.toggle());
 mountGlossary();
@@ -260,6 +515,7 @@ tourOnce();
 void mountPush();
 const settings = new Settings(tourOnce);
 
+mountTypeToSearch(palette);
 document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
@@ -274,6 +530,10 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.key.toLowerCase() === 'r' && currentView() === 'clip') {
     clip.toggleRecording();
+    return;
+  }
+  if (e.key === 'Escape' && 'focus' in document.body.dataset) {
+    setFocus(false);
     return;
   }
   if (e.key.toLowerCase() === 'f') {

@@ -1,7 +1,7 @@
-export type View = 'screener' | 'grid' | 'heatmap' | 'densities' | 'signals' | 'setups' | 'clip';
+export type View = 'screener' | 'mtf' | 'grid' | 'heatmap' | 'densities' | 'signals' | 'setups' | 'wave3' | 'firsat' | 'risk' | 'scorecard' | 'liquidity' | 'liqmap' | 'anasinyal' | 'rsitara' | 'trendtara' | 'uclutara' | 'alarmlar' | 'clip';
 
 /** `clip` has no tab: it is the vertical frame for screen recordings, entered with V. */
-const VIEWS: View[] = ['screener', 'grid', 'heatmap', 'densities', 'signals', 'setups', 'clip'];
+const VIEWS: View[] = ['screener', 'mtf', 'grid', 'heatmap', 'densities', 'signals', 'setups', 'wave3', 'firsat', 'risk', 'scorecard', 'liquidity', 'liqmap', 'anasinyal', 'rsitara', 'trendtara', 'uclutara', 'alarmlar', 'clip'];
 
 /**
  * What the address bar says: `#heatmap`, `#screener:SOLUSDT`. The pair is optional and rides

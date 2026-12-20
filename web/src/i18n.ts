@@ -6,16 +6,16 @@ export type Lang = 'en' | 'ru' | 'es' | 'tr';
 /** Draft translations, for the public pages only; loaded only by those who read them. */
 const DRAFTS: Partial<Record<Lang, () => Promise<Record<string, string>>>> = {
   es: () => import('./locale-es').then((m) => m.ES),
-  tr: () => import('./locale-tr').then((m) => m.TR),
+  tr: () => Promise.all([import('./locale-tr'), import('./locale-tr-terminal')]).then(([a, b]) => ({ ...a.TR, ...b.TR_TERMINAL })),
 };
 
 /**
  * The languages this page speaks: the public pages list theirs in <html data-langs>, the terminal
- * speaks English and Russian (a full translation of it into more is a decision of its own).
+ * speaks Turkish and English (Russian was taken out of it at the user's request, 18.12).
  */
 function pageLangs(): Lang[] {
   const listed = typeof document === 'undefined' ? '' : (document.documentElement.dataset.langs ?? '');
-  return (listed ? listed.split(/\s+/) : ['en', 'ru']) as Lang[];
+  return (listed ? listed.split(/\s+/) : typeof document === 'undefined' ? ['en', 'ru'] : ['tr', 'en']) as Lang[];
 }
 
 /**
@@ -33,6 +33,7 @@ function detect(): Lang {
   const langs = pageLangs();
   const saved = load<string | null>('lang', null);
   if (saved && (langs as string[]).includes(saved)) return saved as Lang;
+  if (typeof document !== 'undefined' && !document.documentElement.dataset.langs) return 'tr';
   const browser = (typeof navigator === 'undefined' ? '' : (navigator.language ?? '')).toLowerCase().slice(0, 2);
   return (langs as string[]).includes(browser) ? (browser as Lang) : 'en';
 }

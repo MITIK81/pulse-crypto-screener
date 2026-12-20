@@ -7,6 +7,7 @@
 import type { Market } from '../market';
 import type { Liquidation, SymbolMetrics, TapeItem, TapeKind, Wall } from '../types';
 import { changePct, natr, openInterestChangePct, round, sparkline, surge, type Candle, type OpenInterestPoint } from './metrics';
+import { fromGate, gateCandles, gateDepth, gateJson, source, type GateTicker } from './gate';
 import { coveragePct, detectWalls, WALL_PARAMS, WallTracker, type Levels, type TrackedWall } from './walls';
 
 export const BINANCE_REST = 'https://fapi.binance.com';
@@ -164,9 +165,46 @@ export class BrowserFeed {
     this.market = market;
   }
 
-  /** @throws when Binance cannot be reached at all (blocked network or region) */
+  private multipliers = new Map<string, number>();
+
+  /**
+   * Binance USDT-M Futures only: price, funding, open interest, candles and depth all come from
+   * Binance. When it cannot be reached the feed keeps retrying Binance (15 s, then up to 5 minutes
+   * apart, so a rate-limit ban is not made longer) instead of switching to another exchange, so the numbers never mix venues.
+   * Since 16.12 Gate.io stands in while Binance cannot be reached, see start().
+   */
   async start() {
     this.market.setConnection('connecting');
+    try {
+      await this.startBinance();
+      return;
+    } catch {
+      this.states.clear();
+    }
+    // 16.12, the user's call: while Binance is unreachable (a rate-limit ban), show Gate.io
+    // futures for the time being; one light Binance request every 3 minutes, and the page goes
+    // back to Binance by reloading as soon as it answers again
+    try {
+      await this.startGate();
+    } catch {
+      this.market.setConnection('connecting');
+    }
+    const probe = setInterval(async () => {
+      try {
+        const r = await fetch(`${BINANCE_REST}/fapi/v1/ticker/price?symbol=BTCUSDT`, { cache: 'no-store' });
+        if (r.ok) { clearInterval(probe); location.reload(); }
+      } catch {
+        // still out of reach
+      }
+    }, 3 * 60_000);
+  }
+
+  /** Kept for reference: the old Gate.io fallback, not called any more. */
+  async startGateFallback() {
+    await this.startGate();
+  }
+
+  private async startBinance() {
     interface ExchangeInfo { symbols: Array<{ symbol: string; contractType: string; quoteAsset: string; status: string }> }
     const info = await getJson<ExchangeInfo>(`${BINANCE_REST}/fapi/v1/exchangeInfo`, 20_000);
     for (const s of info.symbols) {
@@ -308,6 +346,7 @@ export class BrowserFeed {
     if (!s) return;
     const changed = s.funding !== funding || s.nextFunding !== nextFunding;
     s.mark = mark;
+    if (mark > 0) this.market.marks.set(symbol, mark);
     s.funding = funding;
     s.nextFunding = nextFunding;
     if (changed) this.dirty.add(symbol);
@@ -315,14 +354,15 @@ export class BrowserFeed {
 
   // ---------- REST in the background ----------
 
-  private async loadHistory(states: SymbolState[]) {
-    const batch = 8;
+  private async loadHistory(states: SymbolState[], batch = 8, pause = 600) {
     for (let from = 0; from < states.length && !this.stopped; from += batch) {
       await Promise.all(
         states.slice(from, from + batch).map(async (s) => {
           try {
-            const klines = await getJson<Kline[]>(`${BINANCE_REST}/fapi/v1/klines?symbol=${s.symbol}&interval=1m&limit=${HISTORY}`);
-            s.candles = mergeHistory(s.candles, klines.map(klineToCandle), s.streamed);
+            const history = source.name === 'gate'
+              ? await gateCandles(s.symbol, '1m', HISTORY)
+              : (await getJson<Kline[]>(`${BINANCE_REST}/fapi/v1/klines?symbol=${s.symbol}&interval=1m&limit=${HISTORY}`)).map(klineToCandle);
+            s.candles = mergeHistory(s.candles, history, s.streamed);
             if (s.price === 0 && s.candles.length) s.price = s.candles[s.candles.length - 1].close;
             this.dirty.add(s.symbol);
           } catch {
@@ -330,7 +370,7 @@ export class BrowserFeed {
           }
         }),
       );
-      await sleep(600);
+      await sleep(pause);
     }
   }
 
@@ -361,6 +401,76 @@ export class BrowserFeed {
     }
   }
 
+  // ---------- Gate.io fallback ----------
+
+  private async startGate() {
+    source.name = 'gate';
+    const first = await gateJson<GateTicker[]>('/tickers', 20_000);
+    for (const t of first) {
+      const symbol = fromGate(t.contract);
+      if (!t.contract.endsWith('_USDT')) continue;
+      this.states.set(symbol, new SymbolState(symbol));
+      this.multipliers.set(symbol, Number(t.quanto_multiplier) || 1);
+    }
+    this.applyGate(first, true);
+    const now = Date.now();
+    this.market.apply({ type: 'snapshot', ts: now, rows: [...this.states.values()].filter((s) => s.price > 0).map((s) => toMetrics(s, now)), liquidations: [] });
+    this.market.setConnection('live');
+
+    const byVolume = this.byVolume();
+    setInterval(() => this.tick(), TICK_MS);
+    setInterval(() => this.scanTape(), 2_000);
+    setInterval(() => this.emitWalls(), 3_000);
+    setInterval(() => this.emitSparklines(), 60_000);
+    setInterval(() => void this.nextBook(), BOOK_EVERY_MS * 2);
+    setInterval(() => this.chooseBooks(), 10 * 60_000);
+    this.chooseBooks();
+    this.sleepWhenHidden();
+    let polls = 0;
+    const poll = async () => {
+      if (this.stopped) return;
+      try {
+        this.applyGate(await gateJson<GateTicker[]>('/tickers'), ++polls % 12 === 0);
+        this.market.setConnection('live');
+      } catch {
+        this.market.setConnection('reconnecting');
+      }
+      setTimeout(() => void poll(), 5_000);
+    };
+    setTimeout(() => void poll(), 5_000);
+    // 17.12 (user: "Azalt"): Gate refused requests under load; the 1-minute warm-up now covers the 60 most
+    // traded pairs, 4 at a time with 1.5 s pauses, and starts after the charts' first requests (the rest fill from tickers)
+    setTimeout(() => void this.loadHistory(byVolume.slice(0, 60), 4, 1500).then(() => this.emitSparklines()), 8_000);
+    setTimeout(() => this.emitSparklines(), 12_000);
+  }
+
+  /** One round of Gate tickers: prices build the minute candles; open interest every minute. */
+  private applyGate(tickers: GateTicker[], withOpenInterest: boolean) {
+    const now = Date.now();
+    for (const t of tickers) {
+      const s = this.states.get(fromGate(t.contract));
+      if (!s) continue;
+      const price = Number(t.last);
+      if (!(price > 0)) continue;
+      const quote = Number(t.volume_24h_quote);
+      const change = Number(t.change_percentage);
+      s.open24h = price / (1 + change / 100);
+      s.high24h = Number(t.high_24h);
+      s.low24h = Number(t.low_24h);
+      s.volume24h = quote;
+      candleFromTicker(s.candles, now, price, s.lastQuote > 0 ? Math.max(0, quote - s.lastQuote) : 0);
+      s.price = price;
+      s.lastQuote = quote;
+      s.mark = Number(t.mark_price) || price;
+      s.funding = Number(t.funding_rate);
+      if (withOpenInterest) {
+        s.openInterest.push({ time: now, contracts: Number(t.total_size) * (this.multipliers.get(s.symbol) ?? 1) });
+        if (s.openInterest.length > 40) s.openInterest.shift();
+      }
+      this.dirty.add(s.symbol);
+    }
+  }
+
   // ---------- order books ----------
 
   private chooseBooks() {
@@ -380,12 +490,17 @@ export class BrowserFeed {
     const s = this.states.get(symbol);
     if (!s) return;
     try {
-      const depth = await getJson<{ bids: Array<[string, string]>; asks: Array<[string, string]> }>(
-        `${BINANCE_REST}/fapi/v1/depth?symbol=${symbol}&limit=500`,
-      );
-      const levels = (side: Array<[string, string]>): Levels => side.map(([p, q]) => [Number(p), Number(q)]);
-      const bids = levels(depth.bids);
-      const asks = levels(depth.asks);
+      let bids: Levels, asks: Levels;
+      if (source.name === 'gate') {
+        ({ bids, asks } = await gateDepth(symbol, this.multipliers.get(symbol) ?? 1));
+      } else {
+        const depth = await getJson<{ bids: Array<[string, string]>; asks: Array<[string, string]> }>(
+          `${BINANCE_REST}/fapi/v1/depth?symbol=${symbol}&limit=500`,
+        );
+        const levels = (side: Array<[string, string]>): Levels => side.map(([p, q]) => [Number(p), Number(q)]);
+        bids = levels(depth.bids);
+        asks = levels(depth.asks);
+      }
       if (!bids.length || !asks.length) return;
       const mid = (bids[0][0] + asks[0][0]) / 2;
       const width = this.tracker.bucketWidth(symbol, mid, WALL_PARAMS.bucketPct);

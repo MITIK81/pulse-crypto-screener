@@ -156,7 +156,7 @@ function historyRow(s: Signal, selected: boolean) {
 function day(time: number) {
   const date = new Date(time);
   if (date.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)) return '';
-  return `${date.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })} `;
+  return `${date.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'Europe/Istanbul' })} `;
 }
 
 function escape(text: string) {

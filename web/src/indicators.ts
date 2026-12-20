@@ -742,3 +742,459 @@ export function setupPlanner(bars: Bar[], flow: Flow) {
 
   return { stateAt, planAt };
 }
+
+// ---------- Trend Gücü + Filtre (port of the user's Pine "Trend Gücü+Filtre") ----------
+
+export const TGF = {
+  rsiLen: 14, overbought: 70, oversold: 30,
+  atrLen: 14, powerLookback: 50, smoothPower: 5,
+  sigDip: 40, sigTop: 60,
+  maLen: 200, fastLen: 50, slowLen: 200, minConfirm: 2,
+  adxLen: 14, adxThr: 20,
+};
+
+export interface TgfLine { from: number; to: number; fromPrice: number; toPrice: number; dir: 1 | -1 }
+export interface TgfResult {
+  lines: TgfLine[];
+  dir: number[];
+  /** the running trend line drawn on to each candle, and the candle it ended at, as known at that candle */
+  ray: Line;
+  rayEnd: Line;
+  power: Line;
+  powerRising: boolean[];
+  /** power drawn on price: above highs in an uptrend, below lows in a downtrend */
+  powerUp: Line;
+  powerDown: Line;
+  emaMain: Line;
+  trendFlips: Array<{ i: number; dir: 1 | -1; startIndex: number; startPrice: number }>;
+  signals: Array<{ i: number; dir: 1 | -1; blocked: boolean }>;
+  last: { dir: number; power: number | null; rising: boolean; falling: boolean; adx: number | null; filtUp: boolean; filtDn: boolean };
+}
+
+/** Wilder ADX, as ta.dmi(len, len) returns it. */
+export function adx(bars: Bar[], len = 14): Line {
+  const n = bars.length;
+  const out = empty(n);
+  let trS = 0, pS = 0, mS = 0, adxV = 0, dxSum = 0;
+  for (let i = 1; i < n; i++) {
+    const up = bars[i].high - bars[i - 1].high;
+    const dn = bars[i - 1].low - bars[i].low;
+    const p = up > dn && up > 0 ? up : 0;
+    const m = dn > up && dn > 0 ? dn : 0;
+    const tr = trueRange(bars, i);
+    if (i <= len) { trS += tr; pS += p; mS += m; } else {
+      trS = trS - trS / len + tr; pS = pS - pS / len + p; mS = mS - mS / len + m;
+    }
+    if (i < len) continue;
+    const pdi = trS ? (100 * pS) / trS : 0;
+    const mdi = trS ? (100 * mS) / trS : 0;
+    const dx = pdi + mdi ? (100 * Math.abs(pdi - mdi)) / (pdi + mdi) : 0;
+    const k = i - len;
+    if (k < len) { dxSum += dx; if (k === len - 1) { adxV = dxSum / len; out[i] = adxV; } }
+    else { adxV = (adxV * (len - 1) + dx) / len; out[i] = adxV; }
+  }
+  return out;
+}
+
+export function trendPowerFilter(bars: Bar[], c = TGF): TgfResult {
+  const n = bars.length;
+  const closes = bars.map((b) => b.close);
+  const r = rsi(closes, c.rsiLen);
+  const range = atr(bars, c.atrLen);
+  const atr20 = atr(bars, 20);
+  const atr10 = atr(bars, 10);
+  const emaMain = ema(closes, c.maLen);
+  const emaFast = ema(closes, c.fastLen);
+  const emaSlow = ema(closes, c.slowLen);
+  const adxL = adx(bars, c.adxLen);
+
+  let state = 0;
+  let swingHigh: number | null = null, swingLow: number | null = null;
+  let swingHighBar = 0, swingLowBar = 0;
+  let trendDir = 0;
+  let start: { i: number; p: number } | null = null;
+  let end: { i: number; p: number } | null = null;
+  const lines: TgfLine[] = [];
+  const dir: number[] = new Array(n).fill(0);
+  const slope: Line = empty(n), ray: Line = empty(n), rayEnd: Line = empty(n);
+  const flips: TgfResult['trendFlips'] = [];
+
+  for (let i = 0; i < n; i++) {
+    const v = r[i];
+    const ob = v !== null && v >= c.overbought;
+    const os = v !== null && v <= c.oversold;
+    const b = bars[i];
+    if (state === 0) {
+      if (os) { state = 2; swingLow = b.low; swingLowBar = i; }
+      else if (ob) { state = 1; swingHigh = b.high; swingHighBar = i; }
+    }
+    if (state === 2 && ob) {
+      swingHigh = b.high; swingHighBar = i;
+      start = { i: swingLowBar, p: swingLow! }; end = { i, p: b.high };
+      trendDir = 1; lines.push({ from: start.i, to: i, fromPrice: start.p, toPrice: b.high, dir: 1 });
+      state = 1;
+    }
+    if (state === 1 && os) {
+      swingLow = b.low; swingLowBar = i;
+      start = { i: swingHighBar, p: swingHigh! }; end = { i, p: b.low };
+      trendDir = -1; lines.push({ from: start.i, to: i, fromPrice: start.p, toPrice: b.low, dir: -1 });
+      state = 2;
+    }
+    if (state === 1 && ob && (swingHigh === null || b.high > swingHigh)) {
+      swingHigh = b.high; swingHighBar = i;
+      if (lines.length) { end = { i, p: b.high }; Object.assign(lines[lines.length - 1], { to: i, toPrice: b.high }); }
+    }
+    if (state === 2 && os && (swingLow === null || b.low < swingLow)) {
+      swingLow = b.low; swingLowBar = i;
+      if (lines.length) { end = { i, p: b.low }; Object.assign(lines[lines.length - 1], { to: i, toPrice: b.low }); }
+    }
+    dir[i] = trendDir;
+    if (i > 0 && trendDir !== 0 && dir[i - 1] !== trendDir) flips.push({ i, dir: trendDir as 1 | -1, startIndex: start!.i, startPrice: start!.p });
+    if (start && end) { ray[i] = start.p + ((end.p - start.p) / Math.max(end.i - start.i, 1)) * (i - start.i); rayEnd[i] = end.i; }
+    if (start && end && range[i]) slope[i] = Math.abs(end.p - start.p) / Math.max(end.i - start.i, 1) / range[i]!;
+  }
+
+  // power: slope against the steepest of the previous `powerLookback` bars, 0..100, smoothed
+  const raw: Line = empty(n);
+  for (let i = 1; i < n; i++) {
+    if (slope[i] === null) continue;
+    let max: number | null = null;
+    for (let k = Math.max(0, i - c.powerLookback); k < i; k++) if (slope[k] !== null && (max === null || slope[k]! > max)) max = slope[k];
+    if (max && max > 0) raw[i] = Math.min((slope[i]! / max) * 100, 100);
+  }
+  const power = ema(raw, c.smoothPower);
+  const powerRising = power.map((v, i) => i > 0 && v !== null && power[i - 1] !== null && v > power[i - 1]!);
+  const powerUp: Line = empty(n), powerDown: Line = empty(n);
+  for (let i = 0; i < n; i++) {
+    if (atr20[i] === null || atr10[i] === null) continue;
+    const off = atr10[i]! * 0.8, span = atr20[i]! * 1.5, pw = (power[i] ?? 0) / 100;
+    if (dir[i] === 1) powerUp[i] = bars[i].high + off + pw * span;
+    if (dir[i] === -1) powerDown[i] = bars[i].low - off - pw * span;
+  }
+
+  // filtered DİP AL / TEPE SAT: RSI crosses 40 up / 60 down, confirmed by EMA filters and ADX
+  const filt = (i: number) => {
+    let up = 0, dn = 0;
+    if (emaMain[i] !== null) { up += closes[i] > emaMain[i]! ? 1 : 0; dn += closes[i] < emaMain[i]! ? 1 : 0; }
+    if (emaFast[i] !== null && emaSlow[i] !== null) { up += emaFast[i]! > emaSlow[i]! ? 1 : 0; dn += emaFast[i]! < emaSlow[i]! ? 1 : 0; }
+    const need = Math.min(Math.max(1, Math.round(c.minConfirm)), 2);
+    return { up: up >= need, dn: dn >= need };
+  };
+  const signals: TgfResult['signals'] = [];
+  for (let i = 1; i < n; i++) {
+    const a = r[i - 1], b = r[i];
+    if (a === null || b === null) continue;
+    const rawAl = a <= c.sigDip && b > c.sigDip;
+    const rawSat = a >= c.sigTop && b < c.sigTop;
+    if (!rawAl && !rawSat) continue;
+    const f = filt(i);
+    const adxOk = adxL[i] !== null && adxL[i]! >= c.adxThr;
+    if (rawAl) signals.push({ i, dir: 1, blocked: !(f.up && adxOk) });
+    if (rawSat) signals.push({ i, dir: -1, blocked: !(f.dn && adxOk) });
+  }
+
+  const L = n - 1;
+  const fl = n ? filt(L) : { up: false, dn: false };
+  return {
+    lines, dir, ray, rayEnd, power, powerRising, powerUp, powerDown, emaMain, trendFlips: flips, signals,
+    last: {
+      dir: n ? dir[L] : 0,
+      power: n ? power[L] : null,
+      rising: n > 1 && powerRising[L],
+      falling: n > 1 && power[L] !== null && power[L - 1] !== null && power[L]! < power[L - 1]!,
+      adx: n ? adxL[L] : null,
+      filtUp: fl.up, filtDn: fl.dn,
+    },
+  };
+}
+
+// ---------- Elliott Wave Radar (core port of the user's Pine "EW Radar") ----------
+// ZigZag pivots with an ATR filter, hard Elliott rules, Fibonacci fit. Not ported: the
+// finer-degree sub-structure check, diagonal / W-X-Y fallbacks and the pivot-by-pivot
+// running count; the count is searched fresh at the last confirmed pivot.
+
+export const EWR = { pivLen: 8, minSwingATR: 0.5, minScore: 55, maxPiv: 200 };
+
+export interface EwPivot { i: number; p: number; t: number }
+export type EwType = 'NONE' | 'IMP' | 'ABC' | 'FLAT' | 'DEV4' | 'AMB';
+export interface EwResult {
+  pivots: EwPivot[];
+  type: EwType;
+  dir: number;
+  points: EwPivot[];
+  labels: string[];
+  ratios: string;
+  score: number;
+  alt: string;
+  invalidation: number | null;
+  w5Max: number | null;
+  projections: Array<{ price: number; label: string }>;
+  broken: boolean;
+  valid: number;
+  belowFit: number;
+}
+
+export const EW_NAMES: Record<EwType, string> = {
+  NONE: 'Geçerli sayım yok', IMP: 'İtki 1-5', ABC: 'Zigzag A-B-C', FLAT: 'Flat A-B-C', DEV4: 'W1-W4', AMB: '1-2 / A-B',
+};
+
+export function ewPivots(bars: Bar[], len: number, minSwAtr: number, cap: number): EwPivot[] {
+  const a = atr(bars, 14);
+  const P: EwPivot[] = [];
+  const extreme = (from: number, to: number, typ: number, p: number, i: number) => {
+    let best = p, bi = i;
+    for (let k = Math.max(0, from); k <= to; k++) {
+      const v = typ === 1 ? bars[k].high : bars[k].low;
+      if (typ === 1 ? v > best : v < best) { best = v; bi = k; }
+    }
+    return { best, bi };
+  };
+  const push = (i: number, price: number, typ: number, minSw: number) => {
+    const n = P.length;
+    if (n && P[n - 1].t === typ) {
+      const ref = n > 1 ? P[n - 2].i : P[n - 1].i;
+      const e = extreme(ref + 1, i, typ, price, i);
+      if (typ === 1 ? e.best > P[n - 1].p : e.best < P[n - 1].p) P[n - 1] = { i: e.bi, p: e.best, t: typ };
+    } else {
+      const e = n ? extreme(P[n - 1].i + 1, i, typ, price, i) : { best: price, bi: i };
+      if (n && minSw > 0 && Math.abs(e.best - P[n - 1].p) < minSw) return;
+      P.push({ i: e.bi, p: e.best, t: typ });
+    }
+    while (P.length > cap) P.shift();
+  };
+  for (let c = 2 * len; c < bars.length; c++) {
+    const i = c - len;
+    let hi = true, lo = true;
+    for (let k = i - len; k <= i + len; k++) {
+      if (k === i) continue;
+      const strict = k < i;
+      if (strict ? bars[k].high >= bars[i].high : bars[k].high > bars[i].high) hi = false;
+      if (strict ? bars[k].low <= bars[i].low : bars[k].low < bars[i].low) lo = false;
+    }
+    const minSw = minSwAtr * (a[c] ?? 0);
+    if (hi) push(i, bars[i].high, 1, minSw);
+    if (lo) push(i, bars[i].low, -1, minSw);
+  }
+  return P;
+}
+
+const ewScore = (x: number, ideal: number, w: number) => Math.max(0, 1 - Math.abs(x - ideal) / w) * 100;
+const ewZone = (x: number, lo: number, hi: number, w: number) => Math.max(0, 1 - (x < lo ? lo - x : x > hi ? x - hi : 0) / w) * 100;
+const ewS3 = (r: number) => (r >= 1.618 && r <= 4.236 ? 100 : Math.max(ewScore(r, 1.618, 0.8), ewScore(r, 4.236, 1.5)));
+const r2 = (x: number) => x.toFixed(2);
+const beyond = (a: number, b: number, dir: number) => (dir === 1 ? a > b : a < b);
+
+function impFit(dir: number, p0: number, p1: number, p2: number, p3: number, p4: number, p5: number) {
+  const w1 = Math.abs(p1 - p0), w2 = Math.abs(p2 - p1), w3 = Math.abs(p3 - p2), w4 = Math.abs(p4 - p3), w5 = Math.abs(p5 - p4);
+  const ok = beyond(p2, p0, dir) && !(w3 < w1 && w3 < w5) && beyond(p4, p1, dir) && beyond(p3, p1, dir) && beyond(p5, p3, dir) && w1 > 0 && w3 > 0;
+  if (!ok) return null;
+  const rr2 = w2 / w1, rr3 = w3 / w1, rr4 = w4 / w3, rr5 = w5 / w1, rr5x = w5 / Math.abs(p3 - p0);
+  const s2 = Math.max(ewScore(rr2, 0.618, 0.35), ewScore(rr2, 0.5, 0.3));
+  const s5 = Math.max(ewScore(rr5, 1, 0.5), ewScore(rr5, 0.618, 0.35), ewScore(rr5x, 0.618, 0.25));
+  let sc = s2 * 0.25 + ewS3(rr3) * 0.3 + ewScore(rr4, 0.382, 0.25) * 0.2 + s5 * 0.15 + (Math.abs(rr2 - rr4) >= 0.15 ? 100 : 50) * 0.1;
+  if (w3 >= 1.618 * w1 && w5 > w3) sc -= 30;
+  return { sc, r: `W2/W1 ${r2(rr2)} · W3/W1 ${r2(rr3)} · W4/W3 ${r2(rr4)} · W5/W1 ${r2(rr5)}` };
+}
+
+function d4Fit(dir: number, p0: number, p1: number, p2: number, p3: number, p4: number) {
+  const w1 = Math.abs(p1 - p0), w2 = Math.abs(p2 - p1), w3 = Math.abs(p3 - p2), w4 = Math.abs(p4 - p3);
+  if (!(w1 > 0 && w3 > 0 && beyond(p2, p0, dir) && beyond(p4, p1, dir) && beyond(p3, p1, dir))) return null;
+  const rr2 = w2 / w1, rr3 = w3 / w1, rr4 = w4 / w3;
+  const sc = Math.max(ewScore(rr2, 0.618, 0.35), ewScore(rr2, 0.5, 0.3)) * 0.3 + ewS3(rr3) * 0.45 + ewScore(rr4, 0.382, 0.25) * 0.25;
+  return { sc, r: `W2/W1 ${r2(rr2)} · W3/W1 ${r2(rr3)} · W4/W3 ${r2(rr4)}` };
+}
+
+function corrFit(flat: boolean, dir: number, p0: number, pA: number, pB: number, pC: number) {
+  const wA = Math.abs(pA - p0);
+  if (!(wA > 0)) return null;
+  const rB = Math.abs(pB - pA) / wA, rC = Math.abs(pC - pB) / wA;
+  if (!beyond(pC, pA, dir) || (flat ? rB < 0.9 : rB >= 0.9)) return null;
+  const sB = flat
+    ? ewZone(rB, 0.9, 1.382, 0.2) * 0.7 + Math.max(ewScore(rB, 1, 0.18), ewScore(rB, 1.236, 0.22)) * 0.3
+    : ewZone(rB, 0.382, 0.786, 0.2) * 0.7 + Math.max(ewScore(rB, 0.618, 0.3), ewScore(rB, 0.5, 0.25)) * 0.3;
+  const sC = flat
+    ? ewZone(rC, 1, 1.618, 0.4) * 0.7 + Math.max(ewScore(rC, 1, 0.35), ewScore(rC, 1.618, 0.5)) * 0.3
+    : ewZone(rC, 0.618, 1.618, 0.4) * 0.7 + Math.max(ewScore(rC, 1, 0.45), ewScore(rC, 1.618, 0.6)) * 0.3;
+  return { sc: sB * 0.5 + sC * 0.5, r: `B/A ${r2(rB)} · C/A ${r2(rC)}` };
+}
+
+export function elliottRadar(bars: Bar[], c = EWR): EwResult {
+  const P = ewPivots(bars, c.pivLen, c.minSwingATR, c.maxPiv);
+  const n = P.length;
+  const p = (k: number) => P[n - 1 - k].p;
+  const t = (k: number) => P[n - 1 - k].t;
+  const extBetween = (older: number, newer: number, typ: number) => {
+    let best = -1;
+    for (let k = newer + 1; k <= older - 1; k++) if (t(k) === typ && (best < 0 || beyond(p(k), p(best), typ))) best = k;
+    return best;
+  };
+  const endOk = (i1: number, i2: number, dir: number) => { const h = extBetween(i1, i2, dir); return h < 0 || !beyond(p(h), p(i1), dir); };
+  const origins = (endBack: number, dir: number) => {
+    const cand: number[] = [];
+    if (endBack + 1 > n - 1) return cand;
+    const pEnd = p(endBack);
+    cand.push(endBack + 1);
+    let ext = p(endBack + 1);
+    for (let k = endBack + 2; k <= n - 1 && cand.length < 8; k++) {
+      if (t(k) === dir) {
+        if (!beyond(pEnd, p(k), dir)) break;
+        if (beyond(p(k), ext, dir)) ext = p(k);
+      } else if (beyond(p(k), p(cand[cand.length - 1]), -dir)) { cand.push(k); ext = p(k); }
+    }
+    return cand;
+  };
+  const originPen = (k: number, dir: number, w: number) => {
+    const p0 = p(k);
+    let ext = p0;
+    for (let j = k + 1; j <= n - 1; j++) {
+      if (t(j) === -dir && beyond(p(j), p0, -dir)) break;
+      if (t(j) === dir && beyond(p(j), ext, dir)) ext = p(j);
+    }
+    const r = w > 0 ? Math.abs(ext - p0) / w : 0;
+    return r >= 0.382 ? 0 : ((0.382 - r) / 0.382) * 20;
+  };
+  const degPen = (older: number, newer: number, dir: number, limit: number) => {
+    let ext = p(older), mx = 0;
+    for (let k = older - 1; k > newer; k--) {
+      if (t(k) === dir) { if (beyond(p(k), ext, dir)) ext = p(k); } else mx = Math.max(mx, Math.abs(ext - p(k)));
+    }
+    return mx < limit || limit <= 0 ? 0 : Math.min(40, 20 + 20 * (mx / limit - 1));
+  };
+
+  type Cand = { type: EwType; sc: number; r: string; idx: number[] };
+  const found: Cand[] = [];
+  const best = (type: EwType) => {
+    const all = found.filter((f) => f.type === type);
+    return all.length ? all.reduce((a, b) => (b.sc > a.sc ? b : a)) : null;
+  };
+
+  if (n >= 6) {
+    const dir = t(0);
+    for (let i1 = 4; i1 <= n - 2; i1++) {
+      if (t(i1) === dir && !beyond(p(0), p(i1), dir)) break;
+      if (t(i1) !== dir) continue;
+      const i3 = extBetween(i1, 0, dir);
+      if (i3 < 0 || !beyond(p(i3), p(i1), dir)) continue;
+      const i2 = extBetween(i1, i3, -dir), i4 = extBetween(i3, 0, -dir);
+      if (i2 < 0 || i4 < 0 || !endOk(i1, i2, dir)) continue;
+      for (const i0 of origins(i1, dir)) {
+        const f = impFit(dir, p(i0), p(i1), p(i2), p(i3), p(i4), p(0));
+        if (!f) continue;
+        const wc = Math.max(Math.abs(p(i2) - p(i1)), Math.abs(p(i4) - p(i3)));
+        const sc = f.sc - degPen(i0, i1, dir, wc) - degPen(i2, i3, dir, wc) - degPen(i4, 0, dir, wc) - originPen(i0, dir, Math.abs(p(i1) - p(i0)));
+        found.push({ type: 'IMP', sc, r: f.r, idx: [i0, i1, i2, i3, i4, 0] });
+      }
+    }
+  }
+  if (n >= 4) {
+    const dir = t(0);
+    for (let iA = 2; iA <= n - 2; iA++) {
+      if (t(iA) === dir && !beyond(p(0), p(iA), dir)) break;
+      if (t(iA) !== dir) continue;
+      const iB = extBetween(iA, 0, -dir);
+      const cX = iB >= 0 ? extBetween(iB, 0, dir) : -1;
+      if (iB < 0 || !(cX < 0 || !beyond(p(cX), p(0), dir)) || !endOk(iA, iB, dir)) continue;
+      for (const i0 of origins(iA, dir)) {
+        for (const flat of [false, true]) {
+          const f = corrFit(flat, dir, p(i0), p(iA), p(iB), p(0));
+          if (!f) continue;
+          const wB = Math.abs(p(iB) - p(iA));
+          const sc = f.sc - degPen(i0, iA, dir, wB) - degPen(iB, 0, dir, wB) - originPen(i0, dir, Math.abs(p(iA) - p(i0)));
+          found.push({ type: flat ? 'FLAT' : 'ABC', sc, r: f.r, idx: [i0, iA, iB, 0] });
+        }
+      }
+    }
+  }
+  if (n >= 5) {
+    const dir = -t(0);
+    for (let i1 = 3; i1 <= n - 2; i1++) {
+      if (t(i1) !== dir) continue;
+      const i3 = extBetween(i1, 0, dir);
+      if (i3 < 0 || !beyond(p(i3), p(i1), dir)) continue;
+      const i2 = extBetween(i1, i3, -dir), lo = extBetween(i3, 0, -dir);
+      if (i2 < 0 || !(lo < 0 || !beyond(p(lo), p(0), -dir)) || !endOk(i1, i2, dir)) continue;
+      for (const i0 of origins(i1, dir)) {
+        const f = d4Fit(dir, p(i0), p(i1), p(i2), p(i3), p(0));
+        if (!f) continue;
+        const wc = Math.max(Math.abs(p(i2) - p(i1)), Math.abs(p(0) - p(i3)));
+        const sc = f.sc - degPen(i0, i1, dir, wc) - degPen(i2, i3, dir, wc) - originPen(i0, dir, Math.abs(p(i1) - p(i0)));
+        found.push({ type: 'DEV4', sc, r: f.r, idx: [i0, i1, i2, i3, 0] });
+      }
+    }
+  }
+  if (n >= 3) {
+    const dir = -t(0);
+    for (let i1 = 1; i1 <= n - 2; i1++) {
+      if (t(i1) !== dir || !endOk(i1, 0, dir)) continue;
+      const lo = extBetween(i1, 0, -dir);
+      if (!(lo < 0 || !beyond(p(lo), p(0), -dir))) continue;
+      for (const i0 of origins(i1, dir)) {
+        const w1 = Math.abs(p(i1) - p(i0));
+        if (!beyond(p(0), p(i0), dir) || !(w1 > 0)) continue;
+        const rr = Math.abs(p(0) - p(i1)) / w1;
+        const sc = ewZone(rr, 0.382, 0.786, 0.15) * 0.7 + Math.max(ewScore(rr, 0.618, 0.3), ewScore(rr, 0.5, 0.25)) * 0.3
+          - degPen(i0, i1, dir, Math.abs(p(0) - p(i1))) - originPen(i0, dir, w1);
+        found.push({ type: 'AMB', sc, r: `W2/W1 = B/A ${r2(rr)}`, idx: [i0, i1, 0] });
+      }
+    }
+  }
+
+  const bonus: Record<EwType, number> = { NONE: 0, IMP: 8, DEV4: 6, ABC: 4, FLAT: 4, AMB: 0 };
+  const types: EwType[] = ['IMP', 'ABC', 'FLAT', 'DEV4', 'AMB'];
+  const bests = types.map(best).filter((x): x is Cand => x !== null);
+  const ranked = bests.filter((b) => b.sc >= c.minScore).sort((a, b) => b.sc + bonus[b.type] - (a.sc + bonus[a.type]));
+  const empty: EwResult = {
+    pivots: P, type: 'NONE', dir: 0, points: [], labels: [], ratios: '—', score: 0, alt: '—',
+    invalidation: null, w5Max: null, projections: [], broken: false, valid: bests.length, belowFit: bests.length - ranked.length,
+  };
+  if (!ranked.length) return empty;
+  const sel = ranked[0];
+  const pts = sel.idx.map((k) => P[n - 1 - k]);
+  const dir = pts[1].p > pts[0].p ? 1 : -1;
+  const labels = sel.type === 'IMP' || sel.type === 'DEV4' ? ['1', '2', '3', '4', '5'] : sel.type === 'AMB' ? ['1/A', '2/B'] : ['A', 'B', 'C'];
+  let inv: number | null = null, w5Max: number | null = null;
+  const proj: EwResult['projections'] = [];
+  if (sel.type === 'AMB') {
+    inv = pts[0].p;
+    const w1 = Math.abs(pts[1].p - pts[0].p);
+    for (const [m, l] of [[1, 'W3/C ×1.0'], [1.618, 'W3/C ×1.618'], [2.618, 'W3 ×2.618']] as const) proj.push({ price: pts[2].p + dir * w1 * m, label: l });
+  } else if (sel.type === 'DEV4') {
+    inv = pts[1].p;
+    const w1 = Math.abs(pts[1].p - pts[0].p), w3 = Math.abs(pts[3].p - pts[2].p);
+    if (w3 < w1) w5Max = pts[4].p + dir * w3;
+    for (const [m, l] of [[0.618, 'W5 ×0.618'], [1, 'W5 ×1.0'], [1.618, 'W5 ×1.618']] as const) proj.push({ price: pts[4].p + dir * w1 * m, label: l });
+  } else if (sel.type === 'IMP') {
+    const rng = Math.abs(pts[5].p - pts[0].p);
+    for (const m of [0.382, 0.5, 0.618]) proj.push({ price: pts[5].p - dir * rng * m, label: `Geri çekilme ${(m * 100).toFixed(1)}%` });
+  }
+  // price after the last pivot already through the invalidation or W5 limit: the count is broken
+  let broken = false;
+  for (let k = pts[pts.length - 1].i + 1; k < bars.length; k++) {
+    if (inv !== null && (dir === 1 ? bars[k].low < inv : bars[k].high > inv)) broken = true;
+    if (w5Max !== null && (dir === 1 ? bars[k].high > w5Max : bars[k].low < w5Max)) broken = true;
+  }
+  const alt = ranked.find((r) => r.type !== sel.type);
+  if (broken) return { ...empty, broken: true, alt: EW_NAMES[sel.type] + ' (bozuldu)' };
+  return {
+    pivots: P, type: sel.type, dir, points: pts, labels, ratios: sel.r, score: sel.sc, alt: alt ? EW_NAMES[alt.type] : '—',
+    invalidation: inv, w5Max, projections: proj, broken, valid: bests.length, belowFit: bests.length - ranked.length,
+  };
+}
+
+/**
+ * Trade Volume Index (Worden, simplified to whole candles): the candle's volume is added when the close
+ * rises by more than `minPct` of the price and taken away when it falls by more than that; smaller moves add
+ * nothing. Rising TVI means buyers are taking the price up, falling TVI the opposite.
+ */
+export function tradeVolumeIndex(bars: { close: number; volume: number }[], minPct = 0.0005): Line {
+  const out = empty(bars.length);
+  let acc = 0;
+  for (let i = 1; i < bars.length; i++) {
+    const d = bars[i].close - bars[i - 1].close;
+    const th = bars[i].close * minPct;
+    if (d > th) acc += bars[i].volume;
+    else if (d < -th) acc -= bars[i].volume;
+    out[i] = acc;
+  }
+  return out;
+}

@@ -171,6 +171,8 @@ export interface CandleDto {
   low: number;
   close: number;
   volume: number;
+  /** the part of `volume` bought with market orders; only candles straight from Binance have it */
+  buy?: number;
 }
 
 /** GET /api/links: usernames without "@", empty when that link is not set up. */

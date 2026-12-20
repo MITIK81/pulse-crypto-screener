@@ -1,16 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
+  <meta name="google" content="notranslate">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070708">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 21 7v10l-9 5-9-5V7z' fill='%23070708' stroke='%23e9eaec' stroke-width='1.5'/%3E%3Cpath d='M12 12 21 7M12 12v10M12 12 3 7' fill='none' stroke='%23e9eaec' stroke-width='1.5' opacity='.5'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5.5' fill='%230a1224'/%3E%3Cg transform='translate(12 12) scale(0.86) translate(-1.1 -.45) rotate(-45) translate(-12 -12)'%3E%3Ccircle cx='6.2' cy='12' r='4.2' fill='none' stroke='%23f2c14e' stroke-width='2.2'/%3E%3Cpath d='M6.2 10.3l1.7 1.7-1.7 1.7-1.7-1.7zM11.2 9.7h1.5v1.3H23v2h-.2v4.6h-2.2V13h-1.5v3.4h-1.9V13h-4.5v1.3h-1.5z' fill='%23f2c14e'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Pulse">
-<meta property="og:title" content="Pulse terminal">
+<meta property="og:site_name" content="FETTAH">
+<meta property="og:title" content="FETTAH terminal">
 <meta property="og:description" content="Pumps, liquidations and order book walls across every Binance perpetual, as they happen.">
 <!-- absolute and on GitHub Pages: link previews need a full URL, and the tunnel address changes -->
 <meta property="og:image" content="https://addictcode.github.io/pulse-crypto-screener/demo/og.png">
@@ -24,7 +25,7 @@
 <!-- a phone's first visit: the simple live feed instead of the full terminal (src/feed.ts) -->
 <main class="live-feed" id="live-feed" data-i18n-attrs="aria-label" aria-label="Live feed">
   <header class="feed-head">
-    <a class="brand" href="../" data-i18n-attrs="aria-label" aria-label="Pulse home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 12 21 7M12 12v10M12 12 3 7" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/></svg><b>Pulse</b></a>
+    <a class="brand" href="../" data-i18n-attrs="aria-label" aria-label="Pulse home"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) scale(1.08) translate(-1.1 -.45) rotate(-45) translate(-12 -12)"><circle cx="6.2" cy="12" r="4.2" fill="none" stroke="#f2c14e" stroke-width="2.2"/><path d="M6.2 10.3l1.7 1.7-1.7 1.7-1.7-1.7zM11.2 9.7h1.5v1.3H23v2h-.2v4.6h-2.2V13h-1.5v3.4h-1.9V13h-4.5v1.3h-1.5z" fill="#f2c14e"/></g></svg><b>FETTAH</b></a>
     <h1 class="feed-title" data-i18n>Live feed</h1>
     <button type="button" class="btn ghost" id="feed-terminal" data-i18n>Full terminal</button>
   </header>
@@ -35,14 +36,26 @@
 </main>
 
 <header class="top">
-  <a class="brand" href="../" data-i18n-attrs="aria-label" aria-label="Pulse home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 12 21 7M12 12v10M12 12 3 7" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/></svg><b>Pulse</b></a>
+  <a class="brand" href="../" data-i18n-attrs="aria-label" aria-label="Pulse home"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) scale(1.08) translate(-1.1 -.45) rotate(-45) translate(-12 -12)"><circle cx="6.2" cy="12" r="4.2" fill="none" stroke="#f2c14e" stroke-width="2.2"/><path d="M6.2 10.3l1.7 1.7-1.7 1.7-1.7-1.7zM11.2 9.7h1.5v1.3H23v2h-.2v4.6h-2.2V13h-1.5v3.4h-1.9V13h-4.5v1.3h-1.5z" fill="#f2c14e"/></g></svg><b>FETTAH</b></a>
   <nav class="views" data-i18n-attrs="aria-label" aria-label="Views">
-    <a class="view" href="#screener" data-view="screener"><span class="i" data-icon="terminal"></span><span data-i18n>Terminal</span></a>
-    <a class="view" href="#grid" data-view="grid"><span class="i" data-icon="grid"></span><span data-i18n>Grid</span></a>
+    <a class="view" href="#screener" data-view="screener"><span class="i" data-icon="terminal"></span><span>Piyasa</span></a>
+    <a class="view" href="#mtf" data-view="mtf"><span class="i" data-icon="grid"></span><span>3 Zaman</span></a>
+    <a class="view view-tt" href="#trendtara" data-view="trendtara"><span class="i" data-icon="heatmap"></span><span>📡 Trend Tarama</span></a>
+    <a class="view view-ut" href="#uclutara" data-view="uclutara"><span class="i" data-icon="heatmap"></span><span>⚡ Üçlü Tarama</span></a>
+    <a class="view" href="#wave3" data-view="wave3"><span class="i" data-icon="heatmap"></span><span>3. Dalga</span></a>
+    <a class="view view-am" href="#alarmlar" data-view="alarmlar"><span class="i" data-icon="heatmap"></span><span>🔔 Alarm Merkezi</span></a>
+    <a class="view" href="#anasinyal" data-view="anasinyal"><span class="i" data-icon="heatmap"></span><span>Ana Sinyal</span></a>
+    <a class="view" href="#firsat" data-view="firsat"><span class="i" data-icon="heatmap"></span><span>Fırsatlar</span></a>
     <a class="view" href="#heatmap" data-view="heatmap"><span class="i" data-icon="heatmap"></span><span data-i18n>Heatmap</span></a>
-    <a class="view" href="#densities" data-view="densities"><span class="i" data-icon="densities"></span><span data-i18n>Densities</span></a>
-    <a class="view" href="#signals" data-view="signals"><span class="i" data-icon="signals"></span><span data-i18n>Signals</span></a>
+    <a class="view" href="#grid" data-view="grid"><span class="i" data-icon="grid"></span><span data-i18n>Grid</span></a>
+    <a class="view" href="#scorecard" data-view="scorecard"><span class="i" data-icon="heatmap"></span><span>Karne</span></a>
+    <a class="view" href="#liqmap" data-view="liqmap"><span class="i" data-icon="heatmap"></span><span>Likidasyon Haritası</span></a>
+    <a class="view" href="#liquidity" data-view="liquidity"><span class="i" data-icon="densities"></span><span>Likidite</span></a>
+    <a class="view" href="#risk" data-view="risk"><span class="i" data-icon="heatmap"></span><span>Risk</span></a>
+    <a class="view" href="#rsitara" data-view="rsitara"><span class="i" data-icon="heatmap"></span><span>RSI Tarama</span></a>
     <a class="view" href="#setups" data-view="setups"><span class="i" data-icon="setups"></span><span data-i18n>Setups</span><span class="count"></span></a>
+    <a class="view" href="#signals" data-view="signals"><span class="i" data-icon="signals"></span><span data-i18n>Signals</span></a>
+    <a class="view" href="#densities" data-view="densities"><span class="i" data-icon="densities"></span><span data-i18n>Densities</span></a>
   </nav>
   <div class="market">
     <div class="mk"><span class="mk-label">BTC</span><span class="mk-val" id="m-btc">&nbsp;</span><span class="mk-chg" id="m-btc-c"></span></div>
@@ -52,11 +65,12 @@
   </div>
   <div class="top-actions">
     <button type="button" class="cmd-btn" id="cmd-btn" data-i18n-attrs="aria-label" aria-label="Search pairs and commands"><span class="i" data-icon="search"></span><span class="cmd-text" data-i18n>Search</span><kbd id="cmd-kbd" data-key="Ctrl K"></kbd></button>
-    <div class="seg lang" role="group" data-i18n-attrs="aria-label" aria-label="Language" id="lang"><button type="button" data-lang="en">EN</button><button type="button" data-lang="ru">RU</button></div>
+    <div class="seg lang" role="group" data-i18n-attrs="aria-label" aria-label="Language" id="lang"><button type="button" data-lang="tr">TR</button><button type="button" data-lang="en">EN</button></div>
     <button type="button" class="btn ghost feed-back" id="feed-back" data-i18n>Live feed</button>
     <button type="button" class="btn icon-only ghost" id="settings-btn" data-i18n-attrs="aria-label,title" aria-label="Settings" title="Settings (,)"><span class="i" data-icon="gear"></span></button>
   </div>
 </header>
+<div class="trendbar flat" id="trendbar" role="status" aria-live="polite"><b class="tb-main">◆ ANA TREND hesaplanıyor…</b></div>
 
 <main class="desk">
   <section class="panel instrument" id="instrument" data-i18n-attrs="aria-label" aria-label="Selected instrument">
@@ -74,8 +88,8 @@
       <div class="ins-strip">
         <dl class="ins-stats">
           <div><dt data-i18n>24h range</dt><dd><span class="range"><span id="rng-lo">&nbsp;</span><span class="range-line"><i id="rng-mark"></i></span><span id="rng-hi">&nbsp;</span></span></dd></div>
-          <div><dt data-i18n>Funding</dt><dd><span id="ins-fund">&nbsp;</span><span class="sub" id="ins-fund-t">&nbsp;</span></dd></div>
-          <div><dt data-i18n>Open interest</dt><dd><span id="ins-oi">&nbsp;</span><span class="sub" id="ins-oi15">&nbsp;</span></dd></div>
+          <div><dt>Binance fonlaması</dt><dd><span id="ins-fund">&nbsp;</span><span class="sub" id="ins-fund-t">&nbsp;</span></dd></div>
+          <div><dt>Binance açık poz.</dt><dd><span id="ins-oi">&nbsp;</span><span class="sub" id="ins-oi15">&nbsp;</span></dd></div>
           <div><dt data-i18n>Volume 24h</dt><dd><span id="ins-vol">&nbsp;</span><span class="sub" id="ins-volx">&nbsp;</span></dd></div>
         </dl>
         <dl class="ins-stats venue" id="venue" hidden></dl>
@@ -95,10 +109,10 @@
           <div class="menu ind-menu" id="ind-menu" hidden></div>
         </div>
         <button type="button" class="btn icon-only" id="share-btn" data-i18n-attrs="aria-label,title" aria-label="Share this moment" title="Share this moment"><span class="i" data-icon="link"></span></button>
-        <button type="button" class="btn icon-only" id="shot-btn" data-i18n-attrs="aria-label,title" aria-label="Save the chart as a picture" title="Save the chart as a picture (S)"><span class="i" data-icon="camera"></span></button>
-        <button type="button" class="btn icon-only pane-btn" id="dock-btn" aria-pressed="true" data-i18n-attrs="aria-label,title" aria-label="Feeds under the chart" title="Feeds under the chart (B)"><span class="i" data-icon="dock"></span></button>
-        <button type="button" class="btn icon-only pane-btn" id="list-btn" aria-pressed="true" data-i18n-attrs="aria-label,title" aria-label="Pair list" title="Pair list (L)"><span class="i flip" data-icon="sidebar"></span></button>
-        <button type="button" class="btn icon-only" id="focus-btn" aria-pressed="false" data-i18n-attrs="aria-label,title" aria-label="Chart only" title="Chart only (F)"><span class="i" data-icon="expand"></span></button>
+        <button type="button" class="btn icon-only" id="shot-btn" data-i18n-attrs="aria-label,title" aria-label="Save the chart as a picture" title="Save the chart as a picture (Alt+S)"><span class="i" data-icon="camera"></span></button>
+        <button type="button" class="btn icon-only pane-btn" id="dock-btn" aria-pressed="true" data-i18n-attrs="aria-label,title" aria-label="Feeds under the chart" title="Feeds under the chart (Alt+B)"><span class="i" data-icon="dock"></span></button>
+        <button type="button" class="btn icon-only pane-btn" id="list-btn" aria-pressed="true" data-i18n-attrs="aria-label,title" aria-label="Pair list" title="Pair list (Alt+L)"><span class="i flip" data-icon="sidebar"></span></button>
+        <button type="button" class="btn solo-btn" id="focus-btn" aria-pressed="false" data-i18n-attrs="aria-label,title" aria-label="Chart only" title="Chart only (Alt+F)"><span class="i" data-icon="expand"></span><span data-i18n>Chart only</span></button>
       </div>
     </div>
     <div class="bt" id="bt" hidden></div>
@@ -107,6 +121,7 @@
       <output id="plan-size"></output>
       <label class="plan-opt" data-i18n-attrs="title" title="Fewer losing trades, smaller winners: the record above is recounted"><input id="plan-scale" type="checkbox"><span data-i18n>Bank half at 1R, then stop at entry</span></label>
       <button type="button" class="btn" id="plan-scan" data-i18n>Scan the 30 most traded pairs</button>
+      <button type="button" class="btn" id="setup-alarm" title="Yeni Pulse Setup açılınca (15dk/1s/4s, ilk 30 coin) ses, bildirim ve açılır uyarı"></button>
       <div class="plan-found" id="plan-found"></div>
     </div>
     <div class="chart-area">
@@ -117,7 +132,7 @@
 
   <section class="panel cliphead" data-i18n-attrs="aria-label" aria-label="Recording frame">
     <div class="clip-bar">
-      <span class="clip-brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 12 21 7M12 12v10M12 12 3 7" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/></svg>Pulse</span>
+      <span class="clip-brand"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) scale(1.08) translate(-1.1 -.45) rotate(-45) translate(-12 -12)"><circle cx="6.2" cy="12" r="4.2" fill="none" stroke="#f2c14e" stroke-width="2.2"/><path d="M6.2 10.3l1.7 1.7-1.7 1.7-1.7-1.7zM11.2 9.7h1.5v1.3H23v2h-.2v4.6h-2.2V13h-1.5v3.4h-1.9V13h-4.5v1.3h-1.5z" fill="#f2c14e"/></g></svg>FETTAH</span>
       <span class="clip-live"><i></i><span data-i18n>Binance futures, live</span></span>
       <time class="clip-clock" id="clip-clock"></time>
     </div>
@@ -190,6 +205,182 @@
     <div class="heat-wrap" id="heat"></div>
   </section>
 
+  <section class="panel w3" aria-label="3. dalga taraması">
+    <div class="p-head">
+      <h2 class="p-title">3. Dalga başlangıcı · EW Radar</h2>
+      <div class="seg" role="group" aria-label="Zaman dilimi" id="w3-tfs"></div>
+      <select id="w3-count" class="w3-count" aria-label="Coin sayısı"><option value="20">İlk 20</option><option value="40">İlk 40</option><option value="60">İlk 60</option><option value="100">İlk 100</option></select>
+      <button type="button" id="w3-run" class="w3-run">Şimdi tara</button>
+      <button type="button" id="w3-alarm" class="w3-run" title="Yeni 3. dalga adayı bulununca ses, bildirim ve açılır uyarı"></button>
+      <span class="p-meta" id="w3-meta"></span>
+    </div>
+    <div class="w3-wrap">
+      <table class="w3-table">
+        <thead><tr><th>Coin</th><th>Zaman</th><th>Yön</th><th>Durum</th><th class="num">Uyum</th><th class="num">W2/W1</th><th class="num">Fiyat</th><th class="num">W1 ucu</th><th class="num">Geçersizlik</th><th class="num">Hedef 1.618</th></tr></thead>
+        <tbody id="w3-body"></tbody>
+      </table>
+      <p class="w3-note">Hacme göre en büyük coinler, kapanmış mumlar. Koşullar: EW Radar 1-2 sayımı, uyum ≥ 70, 2. dalga ucu en fazla 30 mum önce, fiyat 2. dalga ucundan 1. dalga boyunun en az %40'ı kadar uzaklaşmış ve %130'unu geçmemiş. <b>Başlıyor</b>: 1. dalga ucu henüz geçilmedi. <b>Teyit</b>: son 3 mum içinde bir kapanış 1. dalga ucunu geçti. Satıra tıklayınca grafik açılır. Yatırım tavsiyesi değildir.</p>
+    </div>
+  </section>
+
+  <section class="panel fr" aria-label="İşlem fırsatları ve pozisyon takibi">
+    <div class="p-head">
+      <h2 class="p-title">💡 İşlem fırsatları · Fib + MACD + RSI + BTC</h2>
+      <div class="seg" role="group" aria-label="Zaman dilimi" id="fr-tfs"></div>
+      <select id="fr-min" class="w3-count" aria-label="En düşük puan"><option value="50">Puan ≥ 50</option><option value="60">Puan ≥ 60</option><option value="75">Puan ≥ 75 (güçlü)</option></select>
+      <select id="fr-mintp" class="w3-count" aria-label="En az TP1 hareketi" title="Girişten ilk hedefe en az bu kadar hareket"><option value="0">TP1 her</option><option value="0.5">TP1 ≥ %0.5</option><option value="1">TP1 ≥ %1</option><option value="2">TP1 ≥ %2</option><option value="3">TP1 ≥ %3</option></select>
+      <label class="rk-only" title="Bir işlemde stopta kasanın en fazla yüzde kaçını kaybetmek istiyorsun? Pozisyon büyüklüğü buna göre hesaplanır.">İşlem başı risk %<input id="fr-risk" type="number" min="0.1" max="100" step="0.25" style="width:52px"></label>
+      <select id="fr-count" class="w3-count" aria-label="Coin sayısı"><option value="20">İlk 20</option><option value="30">İlk 30</option><option value="50">İlk 50</option></select>
+      <button type="button" id="fr-run" class="w3-run">Şimdi tara</button>
+      <button type="button" id="fr-alarm" class="w3-run" title="Puanı 75 ve üstü yeni fırsat çıkınca ve takip edilen pozisyon hedefe ya da stopa değince ses, bildirim ve uyarı"></button>
+      <span class="p-meta" id="fr-meta"></span>
+    </div>
+    <div class="w3-wrap">
+      <table class="w3-table">
+        <thead><tr><th>Coin</th><th>Zaman · vade</th><th>Yön</th><th class="num">Puan</th><th title="Son 1 saatte hacmin yüzde kaçı alıcılardan geldi (Binance)">Alıcı baskısı</th><th>Neden</th><th class="num">Giriş</th><th class="num">Stop</th><th class="num">TP1 (salınım ucu)</th><th class="num">TP2 1.272</th><th class="num">TP3 1.618</th><th class="num">R/R</th><th class="num" title="İşlem başı risk yüzdene göre: stopta tam o kadar kaybettiren büyüklük (kasa × kaldıraç sınırında)">Pozisyon</th><th></th></tr></thead>
+        <tbody id="fr-body"></tbody>
+      </table>
+      <h3 class="fr-h3">📌 Takip ettiğim pozisyonlar</h3>
+      <table class="w3-table">
+        <thead><tr><th>Coin</th><th>Zaman</th><th>Yön</th><th class="num">Giriş</th><th class="num">Fiyat</th><th class="num">K/Z</th><th class="num">R</th><th class="num">Stop</th><th class="num">Hedefler</th><th>Durum</th><th></th></tr></thead>
+        <tbody id="fr-pos"></tbody>
+      </table>
+      <form id="fr-add" class="fr-add">
+        <b>Elle ekle:</b>
+        <input id="fr-a-sym" placeholder="Coin (BTC ya da BTCUSDT.P)" aria-label="Coin" size="14">
+        <select id="fr-a-dir" aria-label="Yön"><option value="1">▲ AL</option><option value="-1">▼ SAT</option></select>
+        <input id="fr-a-entry" placeholder="Giriş (boş = şimdiki fiyat)" aria-label="Giriş" size="14">
+        <input id="fr-a-stop" placeholder="Stop" aria-label="Stop" size="8">
+        <input id="fr-a-tp1" placeholder="TP1" aria-label="Hedef 1" size="8">
+        <input id="fr-a-tp2" placeholder="TP2" aria-label="Hedef 2" size="8">
+        <input id="fr-a-tp3" placeholder="TP3" aria-label="Hedef 3" size="8">
+        <button type="submit" class="w3-run">＋ Ekle</button>
+        <span id="fr-a-err" class="fr-err"></span>
+      </form>
+      <p class="w3-note">Hacme göre en büyük coinler × 15dk, 1s, 4s, 1g, kapanmış mumlar, 10 dakikada bir tarama. Puan (0–100): Fibonacci geri çekilmesi (0.5–0.786 en iyi), MACD aynı yönde, histogram dönüyor, RSI uygun aralıkta ve dönüyor, BTC aynı zaman diliminde aynı yönde. Stop salınım başlangıcının biraz ötesinde, TP1 salınım ucu, TP2/TP3 Fibonacci uzatmaları. Takip listesi yalnızca izleme içindir, Pulse emir açmaz; TP1 gelince stop girişe çekilir. Satıra tıklayınca grafik açılır. Yatırım tavsiyesi değildir.</p>
+    </div>
+  </section>
+
+  <section class="panel rk" aria-label="Risk uyarıları">
+    <div class="p-head">
+      <h2 class="p-title">⚠ Risk uyarıları · fırsatlar ve pozisyonlar</h2>
+      <label class="rk-only"><input type="checkbox" id="rk-only"> Yalnız uyarılılar</label>
+      <label class="rk-only">Kasa <input id="rk-cap" type="number" min="0" step="50" style="width:80px"> USDT</label>
+      <label class="rk-only">Kaldıraç <input id="rk-lev" type="number" min="1" max="125" step="1" style="width:52px">x</label>
+      <span class="p-meta" id="rk-meta"></span>
+    </div>
+    <div class="w3-wrap">
+      <div class="dg">
+        <div class="dg-head"><b>📅 Bugün</b>
+          <label>Günlük hedef +<input id="dg-target" type="number" min="0.1" step="0.5">%</label>
+          <label>Günlük zarar limiti −<input id="dg-limit" type="number" min="0.1" step="0.5">%</label>
+          <button type="button" id="dg-report" class="w3-run">📒 Gün sonu raporu</button>
+        </div>
+        <div id="dg-box" class="dg-box"></div>
+      </div>
+      <div class="dg nw">
+        <div class="dg-head"><b>📰 Haberler ve topluluk</b><span class="fr-hz">Binance duyuruları · Korku/Açgözlülük endeksi · CoinGecko'da en çok arananlar · 10 dk'da bir</span></div>
+        <div id="nw-box" class="dg-box"><span class="fr-hz">yükleniyor…</span></div>
+      </div>
+      <table class="w3-table">
+        <thead><tr><th>Tür</th><th>Coin</th><th>Zaman · yön</th><th>Risk</th><th class="num">Kasaya etkisi</th><th>Uyarılar</th></tr></thead>
+        <tbody id="rk-body"></tbody>
+      </table>
+      <p class="w3-note">Canlı piyasa verisinden: <b>fonlama</b> (işlemin yönündeki taraf ödüyorsa o taraf kalabalık; ±%0.03 yüksek, ±%0.08 çok yüksek), fonlamaya 30 dk'dan az kalması, <b>açık pozisyonun</b> 15 dk'da %5'ten çok değişmesi, 24 saatte %15'ten büyük hareket (aynı yönde: geç kalınmış, ters yönde: güçlü karşı hareket), son 5 dk'da %2'den sert hareket, yüksek oynaklık (NATR ≥ %3), <b>stopun oynaklığa göre çok yakın</b> olması, son 5 dk'da $250K üstü likidasyon, 24s hacmin $20M altında olması. Ağırlıklar toplanır: 0-1 Düşük, 2-3 Orta, 4+ Yüksek. <b>Haber</b>: son 7 gündeki Binance duyurusunda coinin adı geçerse uyarı düşer (listeden çıkarma = en ağır); CoinGecko gündemindeyse ve endeks aşırı korku/açgözlülükteyse (≤10 ya da ≥90) de uyarı eklenir. Başlıklar kurallarla Türkçeleştirilir, tam çeviri değildir; özgün metin için başlığın üstünde bekle. X ve Reddit taranmıyor (ücretli/engelli). Gate.io modunda likidasyon verisi gelmez. Yatırım tavsiyesi değildir.</p>
+    </div>
+  </section>
+
+  <section class="panel sc" aria-label="Sinyal karnesi">
+    <div class="p-head">
+      <h2 class="p-title">Sinyal karnesi · geçmiş performans</h2>
+      <select id="sc-count" class="w3-count" aria-label="Coin sayısı"><option value="10">İlk 10</option><option value="20">İlk 20</option><option value="30">İlk 30</option></select>
+      <button type="button" id="sc-run" class="w3-run">Yeniden hesapla</button>
+      <button type="button" id="sc-mute" class="w3-run" title="Karnede maliyetler sonrası zararda çıkan (en az 10 biten sinyal, ortalama 0R altı) kaynak × zaman diliminin alarmı çalmaz. Karne günde bir kendiliğinden yenilenir."></button>
+      <span class="p-meta" id="sc-meta"></span>
+    </div>
+    <div class="w3-wrap">
+      <table class="w3-table">
+        <thead><tr><th>Kaynak (tümü)</th><th class="num">Sinyal</th><th class="num">Biten</th><th class="num">Kazanan</th><th class="num">Ort. sonuç</th><th class="num">Toplam</th><th>Değerlendirme</th></tr></thead>
+        <tbody id="sc-body"></tbody>
+      </table>
+      <table class="w3-table" style="margin-top:14px">
+        <thead><tr><th>Kaynak</th><th>Zaman</th><th class="num">Sinyal</th><th class="num">Biten</th><th class="num">Kazanan</th><th class="num">Ort. sonuç</th><th class="num">Toplam</th><th>Değerlendirme</th></tr></thead>
+        <tbody id="sc-tf-body"></tbody>
+      </table>
+      <p class="w3-note"><b>Nasıl ölçülüyor</b>: Binance Futures kapanmış mumları, her sinyal yalnızca o ana kadarki mumlarla bulunur (geleceğe bakmaz). Giriş: sinyal mumunun kapanışı. Risk (1R) = 1.5 × ATR(14); stop 1R ters yönde, hedef 2R, en fazla 48 mum; aynı mumda ikisi de değerse stop sayılır; 48 mumda ikisi de olmazsa o andaki sonuç yazılır. Her sonuçtan maliyet düşülür: Binance taker komisyonu giriş %0,05 + çıkış %0,05 ve her yönde %0,02 kayma, toplam fiyatın %0,14'ü (R cinsinden; dar stoplu sinyalde daha çok tutar). Pulse Setup kendi stop/hedefini ve komisyonunu kullanır. <b>Kazanan</b>: sonucu artıda biten sinyallerin oranı. <b>Ort. sonuç</b>: sinyal başına R; 0'ın üstü kârlı demektir (2R hedefte, maliyet hariç %34 kazanan başa baştır). 10'dan az biten sinyal güvenilir değildir. <b>🔕 alarm susturuldu</b>: "Zayıfları sustur" açıkken bu kaynağın o zaman dilimindeki alarmı (ses, açılır uyarı, bildirim) çalmaz; çoklu onay alarmı etkilenmez. Karne günde bir kendiliğinden yeniden hesaplanır. Geçmiş sonuç geleceği garanti etmez; yatırım tavsiyesi değildir.</p>
+    </div>
+  </section>
+
+  <section class="panel tt" aria-label="Trend Tarama">
+    <div class="p-head"><h2 class="p-title">📡 Trend Tarama · Trend Gücü AL/SAT · 2 saat, 4 saat, günlük</h2><button type="button" class="tt-btn tt-alarm"></button><button type="button" class="tt-btn tt-music-btn" aria-expanded="false">🎵 Müzik</button><button type="button" class="tt-btn tt-fire"></button><button type="button" class="tt-btn tt-try-al">▶ AL alarmını dene</button><button type="button" class="tt-btn tt-try-sat">▶ SAT alarmını dene</button></div>
+    <div class="tt-music" hidden><b>🎵 Trend Tarama müziği</b><label class="tt-vol-row">Ses düzeyi <input type="range" class="tt-vol" min="5" max="100" step="5"></label></div>
+    <div class="as-scroll tt-body"></div>
+  </section>
+
+  <section class="panel ut" aria-label="Üçlü Tarama">
+    <div class="p-head"><h2 class="p-title">⚡ Üçlü Tarama · 1 saat + 15 dakika + 5 dakika giriş</h2><button type="button" class="tt-btn tt-alarm"></button><button type="button" class="tt-btn tt-music-btn" aria-expanded="false">🎵 Müzik</button><button type="button" class="tt-btn tt-fire"></button><button type="button" class="tt-btn tt-try-al">▶ AL alarmını dene</button><button type="button" class="tt-btn tt-try-sat">▶ SAT alarmını dene</button></div>
+    <div class="tt-music" hidden><b>🎵 Üçlü Tarama müziği</b><label class="tt-vol-row">Ses düzeyi <input type="range" class="tt-vol" min="5" max="100" step="5"></label></div>
+    <div class="as-scroll tt-body"></div>
+  </section>
+
+  <section class="panel am" aria-label="Alarm Merkezi">
+    <div class="p-head"><span class="p-title">🔔 Alarm Merkezi · hangi alarm geldi, ne kadar oldu</span></div>
+    <div class="am-body"></div>
+  </section>
+
+  <section class="panel rs" aria-label="RSI Tarama">
+    <div class="p-head"><h2 class="p-title">📈 RSI Tarama · çoklu zaman dilimi</h2></div>
+    <div class="as-scroll rs-body"></div>
+  </section>
+
+  <section class="panel as" aria-label="Ana Sinyal">
+    <div class="p-head">
+      <h2 class="p-title">₿ Ana Sinyal · çoklu zaman dilimi</h2>
+      <form class="as-form" autocomplete="off"><input id="as-add" list="as-list" placeholder="Coin ekle (ör. XRP)" aria-label="Coin ekle"><datalist id="as-list"></datalist><button type="submit">＋ Ekle</button></form>
+      <button type="button" class="as-auto" title="BTC, ETH, SOL ve senin eklediklerinden sonra kalan yerleri Binance vadelide 24 saatlik hacmi en yüksek coinlerle doldurur (stabil coinler ve çıkardıkların hariç), 30 dakikada bir yenilenir">⚡ Otomatik</button>
+      <span class="as-msg" id="as-msg"></span>
+      <span class="as-meta" id="as-meta"></span>
+    </div>
+    <div class="as-scroll"><table class="as-table" id="as-table"></table></div>
+    <p class="as-note">Her hücre: tetik (BOS/CHoCH + emir bloğu, sıkışma kırılımı ya da RSI uyumsuzluğu + MACD) ve 4 şart (üst zaman dilimi, hacim, likidasyon haritası, fonlama). ★★★ = hepsi tamam, alarm çalar. Hücreye tıklayınca grafik o zaman diliminde açılır. Binance USDT-M vadeli verisi · emir açmaz · yatırım tavsiyesi değildir.</p>
+  </section>
+  <section class="panel lm" aria-label="Likidasyon haritası">
+    <div class="p-head">
+      <h2 class="p-title" id="lm-title">Likidasyon haritası</h2>
+      <div class="seg" role="group" aria-label="Zaman dilimi" id="lm-tfs"></div>
+      <div class="seg" role="group" aria-label="Model" id="lm-models"></div>
+      <span class="p-meta" id="lm-meta"></span>
+    </div>
+    <div class="lm-split">
+      <div class="lm-map"><canvas id="lm-canvas"></canvas></div>
+      <div class="lm-side">
+        <div class="lm-comment" id="lm-comment"></div>
+        <table class="w3-table lm-table">
+          <thead><tr><th>Coin</th><th>🔴 Short kümesi (üstte)</th><th>🟢 Long kümesi (altta)</th><th>Mıknatıs</th><th></th></tr></thead>
+          <tbody id="lm-body"></tbody>
+        </table>
+        <p class="w3-note"><b>Nasıl okunur</b>: Haritada parlak (sarı-yeşil) bantlar, henüz tetiklenmemiş tahmini likidasyonların yığıldığı fiyatlardır; fiyat çoğu zaman bu bantlara doğru çekilir ve geçince o likidasyonlar "patlar" (bant kaybolur). Fiyatın <b>altındaki</b> küme long likidasyonları, <b>üstündeki</b> short likidasyonlarıdır. Sağdaki çubuklar şu an kalan miktarı gösterir (yeşil long, kırmızı short). <b>Mıknatıs</b>: üstteki küme alttakinin 1,3 katından büyükse yukarı, tersiyse aşağı çekim. <b>Modeller</b>: Model 1 her mumda hacmi kadar long ve short 10x/25x/50x/100x açılmış varsayar; Model 2 yalnız yüksek kaldıraç (25x-100x), fiyata yakın kümeler; Model 3 yalnız salınım dip/tepelerinde açılan pozisyonlar, daha seçici. Hepsi borsanın gerçek likidasyon verisi değildir, tahmindir. Coin satırına tıkla → haritası; 📈 → grafiği. Yatırım tavsiyesi değildir.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel lq" aria-label="Likidite seviyeleri">
+    <div class="p-head">
+      <h2 class="p-title">Likidite seviyeleri · en yakın hedefler</h2>
+      <div class="seg" role="group" aria-label="Zaman dilimi" id="lq-tfs"></div>
+      <select id="lq-count" class="w3-count" aria-label="Coin sayısı"><option value="20">İlk 20</option><option value="40">İlk 40</option><option value="60">İlk 60</option></select>
+      <button type="button" id="lq-run" class="w3-run">Şimdi tara</button>
+      <span class="p-meta" id="lq-meta"></span>
+    </div>
+    <div class="w3-wrap">
+      <table class="w3-table lq-table">
+        <thead><tr><th>Coin</th><th>En yakın hedef</th><th>▲ Üst hedef 1</th><th>▲ Üst hedef 2</th><th>▼ Alt hedef 1</th><th>▼ Alt hedef 2</th><th>Emir defteri duvarı</th></tr></thead>
+        <tbody id="lq-body"></tbody>
+      </table>
+      <p class="w3-note"><b>Tepe / Dip</b>: henüz alınmamış salınım tepesi/dibi; ötesinde stop emirleri birikir. <b>Eşit tepe/dip ×n</b>: aynı seviyede n kez dönülmüş, daha güçlü mıknatıs (kalın gösterilir). <b>Long/Short lik. 25x-100x</b>: son 60 mumun dibinde açılan longların, tepesinde açılan shortların tahmini likidasyon fiyatı (kaba model, borsa verisi değil). <b>Duvar</b>: Pulse'ın izlediği emir defterindeki büyük emir (yalnızca en hacimli 30 coin). En yakın hedef, iki ilk hedeften fiyata daha yakın olanıdır. Satıra tıklayınca grafik açılır. Yatırım tavsiyesi değildir.</p>
+    </div>
+  </section>
+
   <section class="panel densmap" data-i18n-attrs="aria-label" aria-label="Density map">
     <div class="p-head">
       <h2 class="p-title" data-term="wall" data-i18n>Densities</h2>
@@ -204,6 +395,11 @@
     </div>
   </section>
 
+  <section class="panel mt" aria-label="Üç zaman dilimi">
+    <div class="mt-top"><div class="mt-head" id="mt-head"></div><button class="mt-preset mt-arm" id="mt-arm" type="button"></button><button class="mtf-alarm mt-preset" type="button">🔔 Tetik alarmı açık</button><button class="mt-coin mt-preset" data-sym="BTCUSDT">BTC</button><button class="mt-coin mt-preset" data-sym="ETHUSDT">ETH</button><button class="mt-coin mt-preset" data-sym="SOLUSDT">SOL</button><button class="mt-preset" data-set="1h,15m,5m">Gün içi · 1s / 15dk / 5dk</button><button class="mt-preset" data-set="4h,1h,15m">Swing · 4s / 1s / 15dk</button></div>
+    <div class="mt-plan" id="mt-plan"></div>
+    <div class="mt-panes" id="mt-panes"></div>
+  </section>
   <section class="panel charts" data-i18n-attrs="aria-label" aria-label="Chart grid">
     <div class="p-head">
       <h2 class="p-title" data-i18n>Grid</h2>
@@ -291,18 +487,19 @@
 <dialog class="keys" id="keys" data-i18n-attrs="aria-label" aria-label="Keyboard shortcuts">
   <h2 data-i18n>Keyboard shortcuts</h2>
   <dl>
+    <div><dt data-i18n>Open a pair: type its name over the chart</dt><dd><kbd>B</kbd><kbd>T</kbd><kbd>C</kbd></dd></div>
     <div><dt data-i18n>Find a pair, a view or a command</dt><dd><kbd class="keys-mod">Ctrl</kbd><kbd>K</kbd></dd></div>
     <div><dt data-i18n>Filter the list by symbol</dt><dd><kbd>/</kbd></dd></div>
     <div><dt data-i18n>Previous and next pair in the list</dt><dd><kbd>&uarr;</kbd><kbd>&darr;</kbd></dd></div>
     <div><dt data-i18n>Timeframe, from 1m to 1d</dt><dd><kbd>1</kbd><span>&hellip;</span><kbd>6</kbd></dd></div>
-    <div><dt data-i18n>Chart only</dt><dd><kbd>F</kbd></dd></div>
-    <div><dt data-i18n>Vertical frame for recording a video</dt><dd><kbd>V</kbd></dd></div>
+    <div><dt data-i18n>Chart only</dt><dd><kbd>Alt</kbd><kbd>F</kbd></dd></div>
+    <div><dt data-i18n>Vertical frame for recording a video</dt><dd><kbd>Alt</kbd><kbd>V</kbd></dd></div>
     <div><dt data-i18n>In the frame: record it to a video file</dt><dd><kbd>R</kbd></dd></div>
-    <div><dt data-i18n>Show or hide the pair list</dt><dd><kbd>L</kbd></dd></div>
-    <div><dt data-i18n>Show or hide the feeds under the chart</dt><dd><kbd>B</kbd></dd></div>
-    <div><dt data-i18n>Save the chart as a picture</dt><dd><kbd>S</kbd></dd></div>
+    <div><dt data-i18n>Show or hide the pair list</dt><dd><kbd>Alt</kbd><kbd>L</kbd></dd></div>
+    <div><dt data-i18n>Show or hide the feeds under the chart</dt><dd><kbd>Alt</kbd><kbd>B</kbd></dd></div>
+    <div><dt data-i18n>Save the chart as a picture</dt><dd><kbd>Alt</kbd><kbd>S</kbd></dd></div>
     <div><dt data-i18n>Price alert at the cursor</dt><dd><kbd>Alt</kbd><span data-i18n>click</span></dd></div>
-    <div><dt data-i18n>Line, ray, level, zone, Fibonacci, ruler</dt><dd><kbd>T</kbd><kbd>R</kbd><kbd>H</kbd><kbd>Z</kbd><kbd>X</kbd><kbd>M</kbd></dd></div>
+    <div><dt data-i18n>Line, ray, level, zone, Fibonacci, ruler</dt><dd><kbd>Alt</kbd><span>+</span><kbd>T</kbd><kbd>R</kbd><kbd>H</kbd><kbd>Z</kbd><kbd>X</kbd><kbd>M</kbd></dd></div>
     <div><dt data-i18n>Keep the line level while placing its end</dt><dd><kbd>Shift</kbd></dd></div>
     <div><dt data-i18n>Delete the selected drawing</dt><dd><kbd>Del</kbd></dd></div>
     <div><dt data-i18n>Undo the last change to drawings</dt><dd><kbd class="keys-mod">Ctrl</kbd><kbd>Z</kbd></dd></div>
@@ -317,7 +514,7 @@
   <header class="set-head"><h2 data-i18n>Settings</h2><button type="button" class="btn icon-only ghost" id="set-close" data-i18n-attrs="aria-label" aria-label="Close"><span class="i" data-icon="close"></span></button></header>
   <div class="set-row">
     <div><b data-i18n>Language</b></div>
-    <div class="seg" role="group" id="set-lang"><button type="button" data-lang="en">English</button><button type="button" data-lang="ru">Русский</button></div>
+    <div class="seg" role="group" id="set-lang"><button type="button" data-lang="tr">Türkçe</button><button type="button" data-lang="en">English</button></div>
   </div>
   <div class="set-row">
     <div><b data-i18n>Sound on alerts</b><span data-i18n>A short tone when a signal becomes an alert.</span></div>
@@ -358,7 +555,7 @@
   <span class="status-right">
     <button type="button" class="keys-btn" id="keys-btn"><kbd>?</kbd><span data-i18n>Shortcuts</span></button>
     <span class="sessions" id="sessions"><span data-i18n>Asia</span><span data-i18n>London</span><span data-i18n>New York</span></span>
-    <time class="clock" id="clock">00:00:00<span>UTC</span></time>
+    <time class="clock" id="clock">00:00:00<span>TSİ</span></time>
     <a href="https://www.tradingview.com/" target="_blank" rel="noopener" data-i18n>Charts by TradingView</a>
   </span>
 </footer>

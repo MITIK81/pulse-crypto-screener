@@ -397,7 +397,7 @@ test('the chart takes the room when its borders are dragged or the side panes ar
   expect(dragged.width - before.width).toBeGreaterThan(50);
 
   // the feeds under the chart go away with a key, the list with a button
-  await page.keyboard.press('b');
+  await page.keyboard.press('Alt+b');
   await expect(page.locator('.panel.tape')).toBeHidden();
   expect((await chart.boundingBox())!.height).toBeGreaterThan(before.height + 100);
   await page.locator('#list-btn').click();
@@ -410,7 +410,7 @@ test('the chart takes the room when its borders are dragged or the side panes ar
   await expect(page.locator('#chart canvas').first()).toBeVisible();
   await expect(page.locator('.panel.screener')).toBeHidden();
   await expect(page.locator('.panel.tape')).toBeHidden();
-  await page.keyboard.press('l');
+  await page.keyboard.press('Alt+l');
   await expect(page.locator('#rows tr[data-sym]')).toHaveCount(ROWS.length);
   expect(Math.abs((await chart.boundingBox())!.width - dragged.width)).toBeLessThan(3);
 });
@@ -420,7 +420,7 @@ test('a key takes a drawing tool, and with the pin on it stays for the next figu
   const chart = (await page.locator('#chart').boundingBox())!;
   const stored = () => page.evaluate(() => (JSON.parse(localStorage.getItem('pulse.draw.BTCUSDT') ?? '[]') as Array<{ type: string; points: Array<{ p: number }> }>));
 
-  await page.keyboard.press('t');
+  await page.keyboard.press('Alt+t');
   await expect(page.locator('#tools [data-tool="trend"]')).toHaveAttribute('aria-pressed', 'true');
   // Shift keeps the second point at the price of the first
   await page.mouse.click(chart.x + 150, chart.y + 140);
@@ -435,7 +435,7 @@ test('a key takes a drawing tool, and with the pin on it stays for the next figu
   await expect(page.locator('#tools [data-tool="trend"]')).toHaveAttribute('aria-pressed', 'false');
 
   await page.locator('#tools [data-act="keep"]').click();
-  await page.keyboard.press('h');
+  await page.keyboard.press('Alt+h');
   await page.mouse.click(chart.x + 200, chart.y + 100);
   await page.mouse.click(chart.x + 200, chart.y + 180);
   await expect.poll(async () => (await stored()).filter((d) => d.type === 'hline').length).toBe(2);
@@ -444,10 +444,10 @@ test('a key takes a drawing tool, and with the pin on it stays for the next figu
   await expect(page.locator('#tools [data-tool="hline"]')).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('V turns the chart into a vertical frame for recording, and Esc brings the terminal back', async ({ page }) => {
+test('Alt+V turns the chart into a vertical frame for recording, and Esc brings the terminal back', async ({ page }) => {
   await openTerminal(page);
   const symbol = await page.locator('#ins-sym').innerText();
-  await page.keyboard.press('v');
+  await page.keyboard.press('Alt+v');
 
   await expect(page).toHaveURL(/#clip:/);
   await expect(page.locator('.cliphead')).toBeVisible();

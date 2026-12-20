@@ -7,6 +7,7 @@ import type { Signal } from './types';
  * Russian is rebuilt from the signal's fields, which carry everything except the wall size.
  */
 export function signalTitle(s: Signal): string {
+  if (lang === 'tr') return turkishTitle(s);
   // Russian is rebuilt from the fields; the other languages keep the backend's English
   if (lang !== 'ru') return s.title;
   const sym = base(s.symbol);
@@ -36,6 +37,38 @@ export function signalTitle(s: Signal): string {
         : down
           ? `${sym} в ${v(2)}% под стеной на продажу`
           : `${sym} в ${v(2)}% от стены`;
+  }
+}
+
+/** Local addition: the same headlines in Turkish. */
+function turkishTitle(s: Signal): string {
+  const sym = base(s.symbol);
+  const up = s.direction > 0;
+  const down = s.direction < 0;
+  const v = (digits: number) => s.value.toFixed(digits).replace('.', ',');
+  switch (s.type) {
+    case 'PUMP':
+      return `${sym} 5 dakikada %${v(1).replace('-', '')} yükseldi`;
+    case 'DUMP':
+      return `${sym} 5 dakikada %${v(1).replace('-', '')} düştü`;
+    case 'VOLUME':
+      return `${sym}: hacim saatlik hızın ${v(1)} katı`;
+    case 'OPEN_INTEREST':
+      return `${sym} açık pozisyonu 15 dakikada %${v(1).replace('-', '')} ${up ? 'arttı' : down ? 'azaldı' : 'değişti'}`;
+    case 'FUNDING':
+      return up
+        ? `${sym}: fonlama +%${v(3)}, longlar shortlara ödüyor`
+        : down
+          ? `${sym}: fonlama −%${v(3).replace('-', '')}, shortlar longlara ödüyor`
+          : `${sym}: fonlama sıfırdan %${v(3)} uzakta`;
+    case 'LIQUIDATIONS':
+      return `${sym}: 5 dakikada ${usd(s.value)} ${down ? 'long ' : up ? 'short ' : ''}pozisyon likide edildi`;
+    case 'WALL':
+      return up
+        ? `${sym} alış duvarının %${v(2)} üstünde`
+        : down
+          ? `${sym} satış duvarının %${v(2)} altında`
+          : `${sym} bir duvara %${v(2)} uzakta`;
   }
 }
 

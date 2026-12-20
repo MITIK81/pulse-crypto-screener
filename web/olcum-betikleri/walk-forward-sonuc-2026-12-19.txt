@@ -1,0 +1,49 @@
+
+1h Range Filter
+  bugunku ayar      3593 islem  kazanan %36  ort -0.028R [-0.11…0.05]  rastgele -0.052R  fark 0.024 [-0.04…0.09]  yil 2024:0.00 2025:-0.15 2026:0.07  AL -0.04 SAT -0.01
+  walk-forward      2532 islem  kazanan %38  ort 0.025R [-0.06…0.11]  rastgele -0.034R  fark 0.059 [-0.01…0.12]  yil 2024:0.08 2025:-0.10 2026:0.06  AL 0.00 SAT 0.05
+  egitimde beklenen 0.014R · secilen: 200/3 200/4 200/4 200/4 100/4 200/4 200/4 200/4 200/4 200/4 200/3 200/3
+
+1h Range Filter + gunluk Donchian yonu
+  bugunku ayar      2348 islem  kazanan %36  ort -0.051R [-0.15…0.05]  rastgele -0.028R  fark -0.022 [-0.10…0.05]  yil 2024:-0.06 2025:-0.19 2026:0.10  AL -0.09 SAT -0.03
+  walk-forward      2497 islem  kazanan %35  ort -0.071R [-0.17…0.04]  rastgele -0.029R  fark -0.042 [-0.11…0.03]  yil 2024:0.03 2025:-0.24 2026:0.05  AL -0.09 SAT -0.06
+  egitimde beklenen -0.014R · secilen: 200/3 100/4 200/4 200/4 100/4 50/2 200/2 200/4 50/2 200/4 200/3 200/3
+
+1h EMA 8/21/55
+  bugunku ayar      1960 islem  kazanan %34  ort -0.106R [-0.19…-0.00]  rastgele -0.073R  fark -0.033 [-0.12…0.06]  yil 2024:-0.07 2025:-0.19 2026:-0.05  AL -0.13 SAT -0.09
+
+1h EMA 8/21/55 + gunluk Donchian yonu
+  bugunku ayar      1318 islem  kazanan %34  ort -0.119R [-0.22…-0.02]  rastgele -0.067R  fark -0.053 [-0.14…0.04]  yil 2024:-0.08 2025:-0.21 2026:-0.06  AL -0.16 SAT -0.10
+
+4h OTT
+  bugunku ayar      2295 islem  kazanan %36  ort 0.026R [-0.10…0.16]  rastgele -0.029R  fark 0.055 [-0.01…0.13]  yil 2024:0.00 2025:-0.02 2026:0.12  AL -0.09 SAT 0.12
+  walk-forward      1317 islem  kazanan %34  ort -0.040R [-0.18…0.11]  rastgele -0.056R  fark 0.016 [-0.07…0.11]  yil 2024:-0.09 2025:0.07 2026:-0.07  AL -0.19 SAT 0.07
+  egitimde beklenen 0.096R · secilen: 5/0.7 2/0.7 5/1.4 10/2.8 10/1.4 10/0.7 10/0.7 10/2.8 10/2.8 2/2.8 2/2.8 2/2.8
+
+4h OTT + gunluk Donchian yonu
+  bugunku ayar      1756 islem  kazanan %37  ort 0.047R [-0.10…0.21]  rastgele -0.018R  fark 0.065 [-0.01…0.15]  yil 2024:-0.01 2025:0.01 2026:0.16  AL -0.11 SAT 0.12
+  walk-forward      1118 islem  kazanan %35  ort -0.027R [-0.16…0.12]  rastgele -0.048R  fark 0.021 [-0.05…0.10]  yil 2024:-0.06 2025:0.09 2026:-0.06  AL -0.19 SAT 0.05
+  egitimde beklenen 0.110R · secilen: 2/0.7 2/0.7 5/0.7 10/2.8 10/1.4 10/1.4 10/0.7 10/1.4 10/2.8 2/2.8 2/2.8 2/2.8
+
+GUNLUK DONCHIAN sepet
+  2020  kural 6% (en derin -2%)  al-tut 10% (en derin -2%)  piyasada %87
+  2021  kural 150% (en derin -39%)  al-tut 304% (en derin -62%)  piyasada %42
+  2022  kural -7% (en derin -8%)  al-tut -72% (en derin -74%)  piyasada %2
+  2023  kural 23% (en derin -18%)  al-tut 151% (en derin -31%)  piyasada %26
+  2024  kural 51% (en derin -27%)  al-tut 92% (en derin -44%)  piyasada %39
+  2025  kural -15% (en derin -25%)  al-tut -30% (en derin -49%)  piyasada %21
+  2026  kural -8% (en derin -11%)  al-tut -52% (en derin -63%)  piyasada %12
+  hepsi  kural 259% (en derin -51%)  al-tut 98% (en derin -82%)  piyasada %24
+  coin bazinda 2021+:
+   ADA   kural 570% (en derin -59%)  al-tut -62% (en derin -96%)
+   AVAX  kural 128% (en derin -56%)  al-tut -91% (en derin -96%)
+   BCH   kural -62% (en derin -78%)  al-tut -45% (en derin -94%)
+   BNB   kural 481% (en derin -76%)  al-tut 692% (en derin -71%)
+   BTC   kural 166% (en derin -49%)  al-tut 72% (en derin -77%)
+   DOGE  kural -52% (en derin -68%)  al-tut -79% (en derin -91%)
+   DOT   kural -38% (en derin -53%)  al-tut -98% (en derin -99%)
+   ETH   kural 545% (en derin -57%)  al-tut 138% (en derin -79%)
+   LINK  kural 60% (en derin -64%)  al-tut -47% (en derin -90%)
+   LTC   kural -80% (en derin -89%)  al-tut -74% (en derin -92%)
+   SOL   kural 152% (en derin -59%)  al-tut -69% (en derin -96%)
+   XRP   kural 30% (en derin -78%)  al-tut 251% (en derin -83%)

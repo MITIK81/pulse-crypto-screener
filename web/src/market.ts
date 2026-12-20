@@ -37,6 +37,8 @@ export class Market {
   private wallsBySymbol = new Map<string, Wall[]>();
   /** Binance against Bybit by symbol; empty while Bybit is off or unreachable. */
   gaps = new Map<string, VenueGap>();
+  /** Binance mark prices by symbol, as they arrive. */
+  readonly marks = new Map<string, number>();
   connection: ConnectionState = 'connecting';
   /** Server timestamp of the newest tick, used to show how fresh the data is. */
   lastTick = 0;

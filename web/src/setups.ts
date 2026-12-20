@@ -151,7 +151,7 @@ export class SetupJournal {
 
 /** Day and time in UTC, short: trades run for hours, so the day matters. */
 function clock(iso: string): string {
-  const d = new Date(iso);
+  const d = new Date(new Date(iso).getTime() + 3 * 3600_000);
   const two = (n: number) => String(n).padStart(2, '0');
   return `${two(d.getUTCDate())}.${two(d.getUTCMonth() + 1)} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`;
 }

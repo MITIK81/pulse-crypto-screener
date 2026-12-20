@@ -3,6 +3,7 @@ import { t } from './i18n';
 import { ICONS } from './icons';
 import { Emitter, type Market } from './market';
 import { load, save } from './storage';
+import { playRobot } from './melody';
 
 /**
  * A price level to be told about. {@code above} is fixed when the alert is set: a level over the
@@ -220,19 +221,9 @@ export class Alerts {
   private chime(up: boolean) {
     try {
       this.audio ??= new AudioContext();
-      const audio = this.audio;
-      (up ? [784, 1175] : [784, 523]).forEach((frequency, i) => {
-        const osc = audio.createOscillator();
-        const gain = audio.createGain();
-        const start = audio.currentTime + i * 0.16;
-        osc.type = 'triangle';
-        osc.frequency.value = frequency;
-        gain.gain.setValueAtTime(0.09, start);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.3);
-        osc.connect(gain).connect(audio.destination);
-        osc.start(start);
-        osc.stop(start + 0.32);
-      });
+      void this.audio.resume();
+      // robotic MIDI tune, distinct from the scanner alarms
+      playRobot(this.audio, up);
     } catch {
       // no audio available
     }

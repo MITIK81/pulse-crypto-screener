@@ -29,7 +29,28 @@ export const px = (v: number | null) =>
 export const tone = (v: number | null, threshold = 0.02): Tone =>
   v === null ? 'flat' : v > threshold ? 'up' : v < -threshold ? 'down' : 'flat';
 
-export const hms = (time: number) => new Date(time).toISOString().slice(11, 19);
+/** Pulse shows every clock in Turkey time, Europe/Istanbul (UTC+3, no daylight saving). */
+export const TZ_OFFSET_MS = 3 * 3600_000;
+export const TZ_LABEL = 'TSİ';
+export const hms = (time: number) => new Date(time + TZ_OFFSET_MS).toISOString().slice(11, 19);
+const two = (n: number) => String(n).padStart(2, '0');
+const AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+/** lightweight-charts options so the time axis and crosshair read Istanbul time (bar times stay UTC seconds). */
+export const chartTime = {
+  localization: {
+    timeFormatter: (t: number) => {
+      const d = new Date(t * 1000 + TZ_OFFSET_MS);
+      return `${two(d.getUTCDate())} ${AYLAR[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}  ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`;
+    },
+  },
+  tickMarkFormatter: (t: number, type: number) => {
+    const d = new Date(t * 1000 + TZ_OFFSET_MS);
+    if (type === 0) return String(d.getUTCFullYear());
+    if (type === 1) return AYLAR[d.getUTCMonth()];
+    if (type === 2) return String(d.getUTCDate());
+    return `${two(d.getUTCHours())}:${two(d.getUTCMinutes())}${type === 4 ? ':' + two(d.getUTCSeconds()) : ''}`;
+  },
+};
 
 /** BTCUSDT -> BTC. Every pair here is USDT-margined, so the quote is noise. */
 export const base = (symbol: string) => symbol.replace(/USDT$/, '');

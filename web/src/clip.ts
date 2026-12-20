@@ -112,7 +112,7 @@ export class ClipFrame {
   }
 
   private tick() {
-    $('clip-clock').textContent = `${hms(Date.now())} UTC`;
+    $('clip-clock').textContent = `${hms(Date.now())} TSİ`;
   }
 
   private wake() {

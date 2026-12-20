@@ -17,7 +17,7 @@ test('each page counts itself once, and the visit keeps the source it came with'
   // the terminal is reached from our own landing: the visit is still from TikTok
   await expect.poll(() => backend.hits).toContainEqual({ page: 'app', source: 'tiktok' });
 
-  await page.keyboard.press('v');
+  await page.keyboard.press('Alt+v');
   await expect.poll(() => backend.hits).toContainEqual({ page: 'clip', source: 'tiktok' });
 
   await page.goto('/record/');

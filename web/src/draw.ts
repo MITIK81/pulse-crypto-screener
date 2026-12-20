@@ -2,6 +2,7 @@ import type { IChartApi, ISeriesApi, Logical } from 'lightweight-charts';
 
 import { px } from './format';
 import { t } from './i18n';
+import { canAlarm, type LineAlarms } from './line-alarm';
 import { load, save } from './storage';
 
 export type ToolId = 'trend' | 'ray' | 'hline' | 'rect' | 'fib' | 'measure';
@@ -30,6 +31,9 @@ const HANDLE = 9;
 const MAGNET = 10;
 /** A press that travels this far before release is a drag, and the drawing ends where it ends. */
 const DRAG = 8;
+/** The ruler (18.12): it sticks to candles by itself and from further away, forgives a slipping hand on the
+ *  first click, and takes no second point on top of the first (a double click). */
+const RULER = { magnet: 16, drag: 24, min: 5 };
 const UNDO_DEPTH = 40;
 /** Line, Ray, Horizontal level, Zone, fibonacci (X marks the levels), Measure. */
 const TOOL_KEYS: Record<string, ToolId> = { t: 'trend', r: 'ray', h: 'hline', z: 'rect', x: 'fib', m: 'measure' };
@@ -83,6 +87,15 @@ export function distanceToSegment(p: Px, a: Px, b: Px): number {
   return Math.hypot(p.x - (a.x + u * dx), p.y - (a.y + u * dy));
 }
 
+/** A finished ruler is held by its frame or its cross, not by its whole area: a press inside pans the chart. */
+export function onRulerLine(at: Px, a: Px, b: Px): boolean {
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const line = (x1: number, y1: number, x2: number, y2: number) => distanceToSegment(at, { x: x1, y: y1 }, { x: x2, y: y2 }) < HIT;
+  return line(a.x, a.y, b.x, a.y) || line(b.x, a.y, b.x, b.y) || line(a.x, b.y, b.x, b.y) || line(a.x, a.y, a.x, b.y)
+    || line(mx, a.y, mx, b.y) || line(a.x, my, b.x, my);
+}
+
 /** 90s, 45m, 6h 30m, 3d 4h */
 export function spanText(seconds: number): string {
   const s = Math.abs(Math.round(seconds));
@@ -106,6 +119,10 @@ export class DrawLayer {
   private readonly wrap: HTMLElement;
   private readonly onChange: () => void;
   private readonly canvas = document.createElement('canvas');
+  /** Sets an alarm on the selected line; shown beside it. */
+  private readonly bell = document.createElement('button');
+  private bellNote = 0;
+  alarms: LineAlarms | null = null;
   private readonly ctx = this.canvas.getContext('2d')!;
 
   private chart: IChartApi | null = null;
@@ -146,6 +163,10 @@ export class DrawLayer {
     this.wrap = wrap;
     this.onChange = onChange;
     this.canvas.className = 'drawlayer';
+    this.bell.type = 'button';
+    this.bell.className = 'line-bell';
+    this.bell.hidden = true;
+    this.bell.addEventListener('click', () => this.toggleAlarm());
     // capture phase: a click that draws or drags must not also pan the chart underneath
     wrap.addEventListener('pointerdown', (e) => this.onDown(e), true);
     wrap.addEventListener('pointermove', (e) => this.onMove(e), true);
@@ -180,7 +201,7 @@ export class DrawLayer {
       accent: css('--accent'), amber: css('--ind-amber'), violet: css('--ind-violet'),
       up: css('--up'), down: css('--down'), ink: css('--ink'), bg: css('--bg-1'),
     };
-    this.wrap.append(this.canvas);
+    this.wrap.append(this.canvas, this.bell);
     this.draft = null;
     this.drag = null;
   }
@@ -189,6 +210,7 @@ export class DrawLayer {
     this.chart = null;
     this.series = null;
     this.canvas.remove();
+    this.bell.remove();
   }
 
   setSymbol(symbol: string) {
@@ -237,7 +259,13 @@ export class DrawLayer {
 
   /** Holding Ctrl or Cmd does the opposite of the magnet button for one point. */
   private snaps(e: PointerEvent): boolean {
+    if (this.ruling) return !(e.ctrlKey || e.metaKey);
     return this.magnet !== (e.ctrlKey || e.metaKey);
+  }
+
+  /** The ruler is in hand, or one of its ends is being moved. */
+  private get ruling(): boolean {
+    return (this.draft?.type ?? this.drag?.drawing.type ?? this.activeTool) === 'measure';
   }
 
   setTool(tool: ToolId | null) {
@@ -261,7 +289,40 @@ export class DrawLayer {
     this.commit();
   }
 
+  private toggleAlarm() {
+    const d = this.drawings.find((x) => x.id === this.selectedId);
+    if (!d || !this.alarms) return;
+    const problem = this.alarms.toggle(this.symbol, d, this.step);
+    if (problem) {
+      this.bell.textContent = problem;
+      this.bellNote = Date.now() + 2500;
+      setTimeout(() => this.placeBell(), 2600);
+    }
+    this.placeBell();
+  }
+
+  /** The bell stands over the middle of the selected line, or as near to it as the pane allows. */
+  private placeBell() {
+    const d = this.selectedId === null || this.activeTool || this.drag ? undefined : this.drawings.find((x) => x.id === this.selectedId);
+    const points = d && this.alarms && canAlarm(d) ? this.pixels(d) : null;
+    this.bell.hidden = !points;
+    if (!d || !points) return;
+    const pane = this.pane();
+    const on = this.alarms!.has(d.id);
+    if (Date.now() > this.bellNote) {
+      const text = on ? '🔔 Alarm açık' : '🔕 Alarm kur';
+      if (this.bell.textContent !== text) this.bell.textContent = text;
+    }
+    this.bell.setAttribute('aria-pressed', String(on));
+    this.bell.title = on ? 'Alarmı kapat' : 'Fiyat bu çizgiye gelince ve mum çizgiyi kırınca haber ver';
+    const x = d.type === 'hline' ? pane.w / 2 : (points[0].x + points[1].x) / 2;
+    const y = d.type === 'hline' ? points[0].y : (points[0].y + points[1].y) / 2;
+    this.bell.style.left = `${Math.max(4, Math.min(pane.w - this.bell.offsetWidth - 4, x - this.bell.offsetWidth / 2))}px`;
+    this.bell.style.top = `${Math.max(4, Math.min(pane.h - 30, y - 38))}px`;
+  }
+
   private commit() {
+    this.alarms?.sync(this.symbol, this.drawings);
     const now = JSON.stringify(this.drawings);
     if (now !== this.saved) {
       this.undoStack.push(this.saved);
@@ -278,6 +339,7 @@ export class DrawLayer {
     const earlier = this.undoStack.pop();
     if (earlier === undefined) return;
     this.drawings = JSON.parse(earlier) as Drawing[];
+    this.alarms?.sync(this.symbol, this.drawings);
     this.saved = earlier;
     this.selectedId = null;
     this.draft = null;
@@ -327,12 +389,13 @@ export class DrawLayer {
     const logical = this.logical(at.x);
     const price = this.series.coordinateToPrice(at.y);
     if (logical === null || price === null) return null;
-    const time = timeAt(this.times(), this.step, logical);
+    const ruler = magnet && this.ruling;
+    const time = timeAt(this.times(), this.step, ruler ? Math.round(logical) : logical);
     if (time === null) return null;
     const bar = magnet ? this.bars()[Math.round(logical)] : undefined;
     if (bar) {
       let best: number | null = null;
-      let gap = MAGNET;
+      let gap = ruler ? RULER.magnet : MAGNET;
       for (const level of [bar.high, bar.low, bar.open, bar.close]) {
         const y = this.y(level);
         if (y !== null && Math.abs(y - at.y) < gap) {
@@ -375,13 +438,19 @@ export class DrawLayer {
     return { x: e.clientX - box.left, y: e.clientY - box.top };
   }
 
+  private inPane(at: Px): Px {
+    const pane = this.pane();
+    return { x: Math.max(0, Math.min(pane.w, at.x)), y: Math.max(0, Math.min(pane.h, at.y)) };
+  }
+
   // ---------- pointer and keyboard ----------
 
   private onDown(e: PointerEvent) {
-    if (e.button !== 0 || !this.chart || e.altKey) return;
-    const at = this.local(e);
+    if (e.button !== 0 || !this.chart || e.altKey || e.target === this.bell) return;
+    let at = this.local(e);
     const pane = this.pane();
-    if (at.x > pane.w || at.y > pane.h) return; // the axes belong to the chart
+    if (this.draft) at = this.inPane(at); // a second click past the edge ends the drawing at the edge
+    else if (at.x > pane.w || at.y > pane.h) return; // the axes belong to the chart
 
     if (this.activeTool) {
       e.preventDefault();
@@ -420,6 +489,8 @@ export class DrawLayer {
     } else if (!this.draft) {
       this.draft = { id: 0, type: this.activeTool, points: [point, { ...point }] };
     } else {
+      const first = this.draft.type === 'measure' ? this.pixels(this.draft)?.[0] : undefined;
+      if (first && Math.hypot(at.x - first.x, at.y - first.y) < RULER.min) return;
       this.draft.points[1] = point;
       this.finish(this.draft);
     }
@@ -438,7 +509,8 @@ export class DrawLayer {
   }
 
   private onMove(e: PointerEvent) {
-    const at = this.local(e);
+    let at = this.local(e);
+    if (this.draft) at = this.inPane(at);
     if (!this.draft && !this.drag) {
       // nothing in hand: the cursor says what a press here would do
       if (!this.activeTool && this.drawings.length) {
@@ -475,8 +547,8 @@ export class DrawLayer {
     this.pressed = null;
     if (this.draft && pressed && e) {
       // pressed, pulled and let go: the drawing ends here; a plain click waits for the second one
-      const at = this.local(e);
-      if (Math.hypot(at.x - pressed.x, at.y - pressed.y) >= DRAG) {
+      const at = this.inPane(this.local(e));
+      if (Math.hypot(at.x - pressed.x, at.y - pressed.y) >= (this.ruling ? RULER.drag : DRAG)) {
         this.place(at, this.snaps(e), e);
         return;
       }
@@ -531,7 +603,8 @@ export class DrawLayer {
       const [a, b] = points;
       if (d.type === 'trend' && distanceToSegment(at, a, b) < HIT) return d;
       if (d.type === 'ray' && distanceToSegment(at, a, rayEnd(a, b)) < HIT) return d;
-      if (d.type === 'rect' || d.type === 'measure') {
+      if (d.type === 'measure' && onRulerLine(at, a, b)) return d;
+      if (d.type === 'rect') {
         const inX = at.x >= Math.min(a.x, b.x) - 3 && at.x <= Math.max(a.x, b.x) + 3;
         const inY = at.y >= Math.min(a.y, b.y) - 3 && at.y <= Math.max(a.y, b.y) + 3;
         if (inX && inY) return d;
@@ -566,6 +639,7 @@ export class DrawLayer {
   private render() {
     if (!this.chart || !this.canvas.isConnected || !this.wrap.offsetParent) return;
     if (this.wrap.clientWidth !== this.width || this.wrap.clientHeight !== this.height) this.resize();
+    this.placeBell();
     const ctx = this.ctx;
     const empty = !this.drawings.length && !this.draft;
     // nothing drawn and nothing to erase: most frames on most charts end here
@@ -578,7 +652,13 @@ export class DrawLayer {
     ctx.beginPath();
     ctx.rect(0, 0, pane.w, pane.h);
     ctx.clip();
-    for (const d of this.drawings) this.paint(d, d.id === this.selectedId, false, pane.w, d.id === this.hoverId);
+    for (const d of this.drawings) {
+      this.paint(d, d.id === this.selectedId, false, pane.w, d.id === this.hoverId);
+      if (d.id !== this.selectedId && this.alarms?.has(d.id)) {
+        const end = this.pixels(d)?.at(-1);
+        if (end) this.chip(d.type === 'hline' ? pane.w - 30 : Math.max(2, Math.min(pane.w - 30, end.x + 6)), end.y, '🔔', this.colors.amber);
+      }
+    }
     if (this.draft) this.paint(this.draft, false, true, pane.w);
     ctx.restore();
   }

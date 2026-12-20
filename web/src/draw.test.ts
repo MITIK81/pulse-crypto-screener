@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { distanceToSegment, logicalAt, spanText, timeAt } from './draw';
+import { distanceToSegment, logicalAt, spanText, timeAt, onRulerLine } from './draw';
 
 // five 5-minute bars starting at t = 1000
 const times = [1000, 1300, 1600, 1900, 2200];
@@ -55,5 +55,17 @@ describe('spanText', () => {
     expect(spanText(45 * 60)).toBe('45m');
     expect(spanText(-(3 * 3600 + 45 * 60))).toBe('3h 45m');
     expect(spanText(2 * 86_400 + 5 * 3600)).toBe('2d 5h');
+  });
+});
+
+describe('a finished ruler', () => {
+  const a = { x: 100, y: 100 }, b = { x: 300, y: 200 };
+  it('is held by its frame and its cross', () => {
+    expect(onRulerLine({ x: 100, y: 150 }, a, b)).toBe(true);
+    expect(onRulerLine({ x: 200, y: 120 }, a, b)).toBe(true);
+  });
+  it('leaves the area inside to the chart', () => {
+    expect(onRulerLine({ x: 150, y: 125 }, a, b)).toBe(false);
+    expect(onRulerLine({ x: 400, y: 150 }, a, b)).toBe(false);
   });
 });

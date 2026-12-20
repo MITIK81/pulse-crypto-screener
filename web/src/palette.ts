@@ -27,6 +27,26 @@ export function matchRank(symbol: string, query: string): number {
   return name.includes(query) ? 2 : -1;
 }
 
+/** Full names people type instead of the ticker. */
+const NAMES: Record<string, string> = {
+  BTC: 'BITCOIN', BCH: 'BITCOINCASH', ETH: 'ETHEREUM', ETC: 'ETHEREUMCLASSIC', SOL: 'SOLANA', XRP: 'RIPPLE', ADA: 'CARDANO', DOT: 'POLKADOT', AVAX: 'AVALANCHE',
+  LINK: 'CHAINLINK', LTC: 'LITECOIN', XLM: 'STELLAR', TRX: 'TRON', ATOM: 'COSMOS', NEAR: 'NEARPROTOCOL', UNI: 'UNISWAP', BNB: 'BINANCE', ZEC: 'ZCASH', XMR: 'MONERO',
+  FIL: 'FILECOIN', ARB: 'ARBITRUM', OP: 'OPTIMISM', HYPE: 'HYPERLIQUID', ALGO: 'ALGORAND', HBAR: 'HEDERA', DOGE: 'DOGECOIN', '1000SHIB': 'SHIBAINU', TON: 'TONCOIN', POL: 'POLYGON',
+};
+
+/** What was typed, then the tickers whose full name begins with it. */
+export function coinQuery(query: string): string[] {
+  const typed = query.trim().toUpperCase().replace(/İ/g, 'I').replace(/[/\-\s]/g, '').replace(/USDT$/, '');
+  return [typed, ...(typed.length >= 3 ? Object.keys(NAMES).filter((s) => s !== typed && NAMES[s].startsWith(typed)) : [])];
+}
+
+function coinRank(symbol: string, [typed, ...named]: string[]): number {
+  const name = symbol.replace(/USDT$/, ''), known = named.indexOf(name);
+  const direct = [matchRank(symbol, typed), matchRank(name.replace(/^1000+/, ''), typed)].filter((r) => r >= 0);
+  if (known >= 0) direct.push(0.1 * (known + 1));
+  return direct.length ? Math.min(...direct) : -1;
+}
+
 /**
  * Ctrl/Cmd + K: jump to any pair or run any command from the keyboard. A dialog is right here:
  * the palette interrupts on purpose and needs the focus to itself.
@@ -81,6 +101,15 @@ export class Palette {
     this.input.focus();
   }
 
+  /** Opened by a letter typed over the chart: the letter is already in the box. */
+  type(letter: string) {
+    if (this.dialog.open) return;
+    this.toggle();
+    this.input.value = letter.toUpperCase();
+    this.render();
+    this.input.setSelectionRange(1, 1);
+  }
+
   private run(index: number) {
     const item = this.items[index];
     if (!item) return;
@@ -106,13 +135,13 @@ export class Palette {
 
   private render() {
     const query = this.input.value.trim();
-    const upper = query.toUpperCase().replace(/[/\-\s]/g, '').replace(/USDT$/, '');
+    const wanted = coinQuery(query), upper = wanted[0];
     const lower = query.toLowerCase();
 
     const rows = [...this.market.rows.values()].sort((a, b) => b.vol24h - a.vol24h);
     const pairs = upper
       ? rows
-          .map((r) => ({ r, rank: matchRank(r.symbol, upper) }))
+          .map((r) => ({ r, rank: coinRank(r.symbol, wanted) }))
           .filter((m) => m.rank >= 0)
           .sort((a, b) => a.rank - b.rank)
           .slice(0, MAX_PAIRS)
